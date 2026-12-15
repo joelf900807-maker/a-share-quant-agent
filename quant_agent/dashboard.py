@@ -1,4 +1,4 @@
-"""V3.0 一页式交互中文看板生成器（支持深浅主题切换、高溢价拦截警报、真实PE/ERP基本面与同资产池照妖镜对比）。"""
+"""V3.5 一页式交互中文看板生成器（支持深浅主题切换、今日大白话速读、高溢价拦截警报、真实PE/ERP基本面与同资产池照妖镜对比）。"""
 
 from __future__ import annotations
 
@@ -76,6 +76,137 @@ def _render_svg_curves(backtest: dict) -> str:
         f'<div class="legend">{"".join(legend_items)}</div>'
         f'<svg viewBox="0 0 {w} {h}" class="curve-svg" role="img" aria-label="10万元实盘微结构净值曲线">'
         f'{"".join(grid_lines)}{"".join(x_ticks)}{"".join(polylines)}</svg>'
+    )
+
+
+def _render_plain_summary(report: dict) -> str:
+    """用大白话把当日估值、股债性价比、大盘温度、仓位与溢价拦截翻译成 3 条易懂结论。"""
+    m = report.get("macro_latest") or {}
+    dq = report.get("data_quality") or {}
+    ai_dec = (report.get("today_decisions") or {}).get("ai_adaptive") or {}
+
+    pe = m.get("hs300_pe")
+    pe_pct = m.get("hs300_pe_pct_3y")
+    erp = m.get("hs300_erp")
+    erp_pct = m.get("hs300_erp_pct_3y")
+    cn10y = m.get("cn10y_yield")
+
+    # 1. 估值与股债性价比解读
+    if all(v is not None for v in (pe, pe_pct, erp, erp_pct)):
+        if pe_pct < 30:
+            pe_desc = "明显偏低（打折区）"
+        elif pe_pct < 45:
+            pe_desc = "略偏低"
+        elif pe_pct <= 55:
+            pe_desc = "处于中间水平"
+        elif pe_pct <= 70:
+            pe_desc = "略微偏中上"
+        elif pe_pct <= 85:
+            pe_desc = "偏贵"
+        else:
+            pe_desc = "明显偏贵（发烫区）"
+
+        if erp_pct >= 75:
+            erp_desc = "非常划算（赔率占优）"
+        elif erp_pct >= 55:
+            erp_desc = "中等略偏划算"
+        elif erp_pct >= 40:
+            erp_desc = "中等正常"
+        elif erp_pct >= 25:
+            erp_desc = "偏低"
+        else:
+            erp_desc = "偏低（不如稳拿国债）"
+
+        if pe_pct < 30 and erp_pct >= 70:
+            val_verdict = "整体属于“难得的低估打折区”，适合按纪律分批布局"
+        elif pe_pct > 80 and erp_pct <= 25:
+            val_verdict = "整体明显偏贵且性价比差，追高风险大，宜严格防守"
+        elif pe_pct > 70 and erp_pct < 40:
+            val_verdict = "整体偏贵、赔率不足，不宜激进追高"
+        elif pe_pct < 45 and erp_pct >= 55:
+            val_verdict = "整体略偏便宜，赔率较为友好"
+        else:
+            val_verdict = "整体属于“既不是闭眼抄底的大便宜，也不是疯狂泡沫”的中间地带"
+
+        if cn10y is not None:
+            if cn10y <= 1.8:
+                bond_txt = f"但因为国债利率已降到 <b>{cn10y:.2f}%</b> 很低"
+            elif cn10y <= 2.5:
+                bond_txt = f"结合当前 <b>{cn10y:.2f}%</b> 偏低的国债利率"
+            else:
+                bond_txt = f"对比当前 <b>{cn10y:.2f}%</b> 的国债利率"
+        else:
+            bond_txt = "结合无风险利率对比"
+
+        val_line = (
+            f"<b>估值与性价比：</b>单看沪深300估值 <b>{pe:.2f}</b>（近3年分位 <b>{pe_pct:.0f}%</b>，{pe_desc}），"
+            f"{bond_txt}，股票相比国债的性价比为 <b>{erp:+.2f}%</b>（近3年分位 <b>{erp_pct:.0f}%</b>，{erp_desc}）——"
+            f"{val_verdict}。"
+        )
+    else:
+        val_line = "<b>估值与性价比：</b>今日官方估值或国债利率数据暂不完整，系统按保守规则控制仓位。"
+
+    # 2. 大盘趋势与 AI 主理人实际动作
+    macro_score = m.get("macro_score")
+    regime_label = html.escape(str(m.get("regime_label") or "中性"))
+    alloc = ai_dec.get("allocation_summary") or {}
+    offense = float(alloc.get("offense", 0.0)) + float(alloc.get("global", 0.0))
+    defense = float(alloc.get("defense", 0.0))
+    cash = float(alloc.get("cash", 0.0))
+
+    if macro_score is not None:
+        if macro_score < 45:
+            trend_txt = f"大盘短期趋势偏弱（宏观温度 <b>{macro_score:.1f}</b> · {regime_label}）"
+        elif macro_score < 60:
+            trend_txt = f"大盘趋势偏震荡（宏观温度 <b>{macro_score:.1f}</b> · {regime_label}）"
+        else:
+            trend_txt = f"大盘整体趋势偏暖（宏观温度 <b>{macro_score:.1f}</b> · {regime_label}）"
+    else:
+        trend_txt = f"当前市场状态为 {regime_label}"
+
+    if cash >= 0.90:
+        act_txt = f"因此 AI 主理人当前选择 <b>空仓避险</b>（现金 <b>{cash*100:.0f}%</b>），耐心等待更明确信号。"
+    elif defense >= 0.55:
+        act_txt = (
+            f"因此 AI 主理人自动选择 <b>防御为主</b>：用稳健债券/黄金 <b>{defense*100:.0f}%</b> 护盘，"
+            f"权益类（含跨境）只配 <b>{offense*100:.0f}%</b>，留现金 <b>{cash*100:.0f}%</b>。"
+        )
+    elif offense >= 0.55:
+        act_txt = (
+            f"因此 AI 主理人当前 <b>积极进攻</b>：权益类（含跨境）配比 <b>{offense*100:.0f}%</b>，"
+            f"稳健债券/黄金垫底 <b>{defense*100:.0f}%</b>，留现金 <b>{cash*100:.0f}%</b>。"
+        )
+    else:
+        act_txt = (
+            f"因此 AI 主理人当前 <b>攻守均衡</b>：权益类（含跨境）占 <b>{offense*100:.0f}%</b>，"
+            f"稳健债券/黄金占 <b>{defense*100:.0f}%</b>，留现金 <b>{cash*100:.0f}%</b>。"
+        )
+    action_line = f"<b>趋势与操作：</b>{trend_txt}，{act_txt}"
+
+    # 3. 避坑与风控核验提醒
+    blocked = ai_dec.get("blocked_high_premium_today") or []
+    gate_ok = dq.get("crosscheck_passed", True) and dq.get("trade_gate_ok", True)
+    if not gate_ok:
+        risk_line = "<b>风控提醒：</b><span class='pos'>今日行情双源核验或数据新鲜度存在告警，系统已自动关闸暂停新买，请待数据恢复正常后再参考。</span>"
+    elif blocked:
+        names = "、".join(
+            f"{html.escape(str(b.get('name') or b.get('code')))}({_fmt_pct(b.get('premium_pct'))})"
+            for b in blocked[:3]
+        )
+        suffix = f" 等 {len(blocked)} 只" if len(blocked) > 3 else ""
+        risk_line = f"<b>今日避坑：</b>{names}{suffix} 场内溢价过高，已被硬闸门拉黑禁止追高买入。"
+    else:
+        risk_line = "<b>今日避坑：</b>全市场 35 只 ETF 均未触发高溢价硬拦截，场内溢价整体可控，双源行情核验全部通过。"
+
+    return (
+        '<div class="summary-box">'
+        '<div class="summary-title">💡 今日市场大白话速读（10秒看懂今天为什么这么配）</div>'
+        '<ul class="summary-list">'
+        f'<li>{val_line}</li>'
+        f'<li>{action_line}</li>'
+        f'<li>{risk_line}</li>'
+        '</ul>'
+        '</div>'
     )
 
 
@@ -212,6 +343,7 @@ def render_dashboard_html(report: dict) -> str:
 
     pe_display = f"{m['hs300_pe']:.2f}（3年分位 {m['hs300_pe_pct_3y']:.0f}%）" if m.get("hs300_pe") and m.get("hs300_pe_pct_3y") is not None else "--"
     erp_display = f"{m['hs300_erp']:+.2f}%（CN10Y {m['cn10y_yield']:.2f}%）" if m.get("hs300_erp") is not None and m.get("cn10y_yield") is not None else "--"
+    plain_summary_html = _render_plain_summary(report)
     svg_curves = _render_svg_curves(bt)
     ca_info = dq.get("corporate_actions_detected") or {}
 
@@ -225,10 +357,12 @@ def render_dashboard_html(report: dict) -> str:
 :root {{
   --bg: #f8fafc; --surface: #ffffff; --surface2: #f1f5f9; --text: #0f172a; --muted: #64748b;
   --border: #e2e8f0; --primary: #2563eb; --pos: #dc2626; --neg: #059669; --warn-bg: #fef2f2; --warn-bd: #fca5a5;
+  --sum-bg: #eff6ff; --sum-bd: #93c5fd;
 }}
 [data-theme="dark"] {{
   --bg: #0b1120; --surface: #111827; --surface2: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
   --border: #334155; --primary: #60a5fa; --pos: #f87171; --neg: #34d399; --warn-bg: #3b1219; --warn-bd: #991b1b;
+  --sum-bg: #172554; --sum-bd: #1d4ed8;
 }}
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }}
@@ -242,6 +376,10 @@ h1 {{ margin: 0; font-size: 22px; }}
 .kpi label {{ font-size: 12px; color: var(--muted); display: block; }}
 .kpi .val {{ font-size: 21px; font-weight: 700; margin-top: 4px; }}
 .kpi .hint {{ font-size: 12px; color: var(--muted); margin-top: 3px; }}
+.summary-box {{ background: var(--sum-bg); border: 1px solid var(--sum-bd); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; }}
+.summary-title {{ font-weight: 700; font-size: 14.5px; margin-bottom: 8px; color: var(--text); }}
+.summary-list {{ margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; }}
+.summary-list li {{ margin-bottom: 4px; }}
 .alert-box {{ background: var(--warn-bg); border: 1px solid var(--warn-bd); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }}
 .alert-title {{ font-weight: 700; margin-bottom: 8px; font-size: 14px; }}
 .block-grid {{ display: flex; flex-wrap: wrap; gap: 8px; }}
@@ -297,6 +435,8 @@ footer {{ font-size: 12px; color: var(--muted); text-align: center; margin-top: 
     <div class="kpi"><label>股债性价比（ERP）</label><div class="val">{erp_display}</div><div class="hint">3年历史分位 {m["hs300_erp_pct_3y"]:.0f}%（越高代表权益相对国债越便宜）</div></div>
     <div class="kpi"><label>实盘微结构口径</label><div class="val">¥100,000 整手</div><div class="hint">回测与模拟盘100%共用撮合/分红/溢价闸门核心</div></div>
   </div>
+
+  {plain_summary_html}
 
   {blocked_html}
 

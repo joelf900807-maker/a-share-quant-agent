@@ -46,6 +46,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "今日无新增变更（非交易日或已完成记账）"
           else
-            git commit -m "chore: 每日收盘自动更新决策看板与V3.1模拟盘账本 ($(date +'%Y-%m-%d'))"
+            git commit -m "chore: 每日收盘自动更新决策看板与V3.5模拟盘账本 ($(date +'%Y-%m-%d'))"
             git push
           fi

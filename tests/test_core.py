@@ -642,3 +642,64 @@ def test_100k_low_ticket_bond_reduces_idle_cash():
     w = generate_all_strategy_weights(ctx)
     sim = run_single_backtest(ctx, "low_vol_all_weather", w["low_vol_all_weather"], start_date=str(ctx.dates[140].date()))
     assert float(sim["cash_ratio"].mean()) < 0.06
+
+
+def test_dashboard_plain_summary_accuracy_and_edge_cases():
+    from quant_agent.dashboard import _render_plain_summary
+
+    # 1. 中间地带 + 防守仓位 + 高溢价拦截
+    rep_normal = {
+        "macro_latest": {
+            "hs300_pe": 13.19,
+            "hs300_pe_pct_3y": 61.8,
+            "hs300_erp": 6.07,
+            "hs300_erp_pct_3y": 59.9,
+            "cn10y_yield": 1.5077,
+            "macro_score": 37.3,
+            "regime_label": "防守期（风控优先）",
+        },
+        "data_quality": {"crosscheck_passed": True, "trade_gate_ok": True},
+        "today_decisions": {
+            "ai_adaptive": {
+                "allocation_summary": {"offense": 0.14, "global": 0.0, "defense": 0.84, "cash": 0.02},
+                "blocked_high_premium_today": [
+                    {"code": "513100", "name": "纳指ETF", "premium_pct": 0.2056},
+                ],
+            }
+        },
+    }
+    html_normal = _render_plain_summary(rep_normal)
+    assert "13.19" in html_normal and "62%" in html_normal and "+6.07%" in html_normal
+    assert "防御为主" in html_normal and "84%" in html_normal and "14%" in html_normal
+    assert "纳指ETF" in html_normal and "+20.56%" in html_normal
+
+    # 2. 低估打折区 + 积极进攻 + 无高溢价
+    rep_cheap = {
+        "macro_latest": {
+            "hs300_pe": 10.2,
+            "hs300_pe_pct_3y": 15.0,
+            "hs300_erp": 8.1,
+            "hs300_erp_pct_3y": 88.0,
+            "cn10y_yield": 1.7,
+            "macro_score": 72.0,
+            "regime_label": "进攻期",
+        },
+        "data_quality": {"crosscheck_passed": True, "trade_gate_ok": True},
+        "today_decisions": {
+            "ai_adaptive": {
+                "allocation_summary": {"offense": 0.50, "global": 0.20, "defense": 0.25, "cash": 0.05},
+                "blocked_high_premium_today": [],
+            }
+        },
+    }
+    html_cheap = _render_plain_summary(rep_cheap)
+    assert "低估打折区" in html_cheap and "积极进攻" in html_cheap and "70%" in html_cheap and "均未触发高溢价硬拦截" in html_cheap
+
+    # 3. 缺省值与数据核验异常不崩溃
+    rep_missing = {
+        "macro_latest": {"macro_score": None, "regime_label": "防守期"},
+        "data_quality": {"crosscheck_passed": False, "trade_gate_ok": False},
+        "today_decisions": {"ai_adaptive": {"allocation_summary": {"cash": 1.0}}},
+    }
+    html_missing = _render_plain_summary(rep_missing)
+    assert "暂不完整" in html_missing and "空仓避险" in html_missing and "自动关闸暂停新买" in html_missing
