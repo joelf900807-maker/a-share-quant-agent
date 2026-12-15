@@ -2,11 +2,11 @@
   "meta": {
     "version": "3.5.0",
     "asof": "2026-12-14",
-    "generated_at": "2026-12-15T13:42:15+08:00"
+    "generated_at": "2026-12-15T14:00:16+08:00"
   },
   "data_quality": {
     "asof": "2026-12-14",
-    "generated_at": "2026-12-15T13:42:15+08:00",
+    "generated_at": "2026-12-15T14:00:16+08:00",
     "source": "BaoStock(不复权) + 天天基金(全历史NAV/申赎/公告分红拆分) + 中证官方PE + CN10Y + 新浪8路全量核验 + CBOE VIX",
     "offline": false,
     "universe_total": 35,
@@ -3016,56 +3016,7 @@
         1.0
       ]
     },
-    "sensitivity": [
-      {
-        "label": "参数·周期15日·控波11%",
-        "cagr": 0.0811,
-        "max_dd": -0.083,
-        "ann_turnover": 9.12
-      },
-      {
-        "label": "默认·全四因子(20日·11%)",
-        "cagr": 0.0827,
-        "max_dd": -0.0829,
-        "ann_turnover": 8.86
-      },
-      {
-        "label": "参数·周期25日·控波11%",
-        "cagr": 0.0795,
-        "max_dd": -0.0941,
-        "ann_turnover": 8.81
-      },
-      {
-        "label": "参数·周期20日·控波9%",
-        "cagr": 0.0614,
-        "max_dd": -0.0833,
-        "ann_turnover": 8.2
-      },
-      {
-        "label": "严格留一·去掉动量",
-        "cagr": 0.0558,
-        "max_dd": -0.0865,
-        "ann_turnover": 8.54
-      },
-      {
-        "label": "严格留一·去掉平稳度",
-        "cagr": 0.0658,
-        "max_dd": -0.1135,
-        "ann_turnover": 8.94
-      },
-      {
-        "label": "严格留一·去掉低拥挤",
-        "cagr": 0.0657,
-        "max_dd": -0.0978,
-        "ann_turnover": 8.89
-      },
-      {
-        "label": "严格留一·去掉量价确认",
-        "cagr": 0.0559,
-        "max_dd": -0.108,
-        "ann_turnover": 8.94
-      }
-    ],
+    "sensitivity": [],
     "factor_diagnostics": {
       "pairwise_corr_last_year": {
         "momentum_vs_stability": 0.159,
