@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/reports/
+data/paper_ledger.lock
+data/paper_ledger_v2_*
+data/cache/klines/*_qfq.csv
+*.log

@@ -1,0 +1,181 @@
+{
+  "version": "3.5",
+  "strategy_version": "3.5.0",
+  "inception_date": "2026-12-14",
+  "inception_locked_at": "2026-12-15T13:43:27+08:00",
+  "last_processed_date": "2026-12-14",
+  "audit_log": [
+    {
+      "event": "EXPIRED_AT_GENERATION",
+      "detected_at": "2026-12-15T13:43:27+08:00",
+      "signal_date": "2026-12-14",
+      "target_exec_date": "2026-12-15",
+      "expires_at": "2026-12-15T09:25:00+08:00",
+      "note": "持锁生成前校验：当前时间(2026-12-15T13:43:27+08:00)已晚于目标会话(2026-12-15)09:25截止点，本轮不发布过期挂单。"
+    }
+  ],
+  "accounts": {
+    "ai_adaptive": {
+      "strategy_id": "ai_adaptive",
+      "strategy_name": "AI 全球控波低频轮动主理人",
+      "strategy_version": "3.5.0",
+      "inception_date": "2026-12-14",
+      "initial_capital": 100000.0,
+      "cash": 100000.0,
+      "receivable_dividends": [],
+      "positions": {},
+      "pending_orders": [],
+      "trades": [],
+      "corporate_events": [],
+      "nav_history": [
+        {
+          "date": "2026-12-14",
+          "equity": 100000.0,
+          "cash": 100000.0,
+          "receivable_dividends": 0,
+          "return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "positions_count": 0,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
+        }
+      ],
+      "gate_blocks_count": 0
+    },
+    "low_vol_all_weather": {
+      "strategy_id": "low_vol_all_weather",
+      "strategy_name": "低波全天候 · 独立风险平价",
+      "strategy_version": "3.5.0",
+      "inception_date": "2026-12-14",
+      "initial_capital": 100000.0,
+      "cash": 100000.0,
+      "receivable_dividends": [],
+      "positions": {},
+      "pending_orders": [],
+      "trades": [],
+      "corporate_events": [],
+      "nav_history": [
+        {
+          "date": "2026-12-14",
+          "equity": 100000.0,
+          "cash": 100000.0,
+          "receivable_dividends": 0,
+          "return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "positions_count": 0,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
+        }
+      ],
+      "gate_blocks_count": 0
+    },
+    "value_dca": {
+      "strategy_id": "value_dca",
+      "strategy_name": "核心资产基本面估值定投",
+      "strategy_version": "3.5.0",
+      "inception_date": "2026-12-14",
+      "initial_capital": 100000.0,
+      "cash": 100000.0,
+      "receivable_dividends": [],
+      "positions": {},
+      "pending_orders": [],
+      "trades": [],
+      "corporate_events": [],
+      "nav_history": [
+        {
+          "date": "2026-12-14",
+          "equity": 100000.0,
+          "cash": 100000.0,
+          "receivable_dividends": 0,
+          "return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "positions_count": 0,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
+        }
+      ],
+      "gate_blocks_count": 0
+    },
+    "benchmark_static_global": {
+      "strategy_id": "benchmark_static_global",
+      "strategy_name": "照妖镜基准 · 同资产池静态均衡",
+      "strategy_version": "3.5.0",
+      "inception_date": "2026-12-14",
+      "initial_capital": 100000.0,
+      "cash": 100000.0,
+      "receivable_dividends": [],
+      "positions": {},
+      "pending_orders": [],
+      "trades": [],
+      "corporate_events": [],
+      "nav_history": [
+        {
+          "date": "2026-12-14",
+          "equity": 100000.0,
+          "cash": 100000.0,
+          "receivable_dividends": 0,
+          "return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "positions_count": 0,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
+        }
+      ],
+      "gate_blocks_count": 0
+    },
+    "benchmark_hs300": {
+      "strategy_id": "benchmark_hs300",
+      "strategy_name": "对照组 · 被动持有沪深300",
+      "strategy_version": "3.5.0",
+      "inception_date": "2026-12-14",
+      "initial_capital": 100000.0,
+      "cash": 100000.0,
+      "receivable_dividends": [],
+      "positions": {},
+      "pending_orders": [],
+      "trades": [],
+      "corporate_events": [],
+      "nav_history": [
+        {
+          "date": "2026-12-14",
+          "equity": 100000.0,
+          "cash": 100000.0,
+          "receivable_dividends": 0,
+          "return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "positions_count": 0,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
+        }
+      ],
+      "gate_blocks_count": 0
+    },
+    "benchmark_cash": {
+      "strategy_id": "benchmark_cash",
+      "strategy_name": "对照组 · 纯现金空仓",
+      "strategy_version": "3.5.0",
+      "inception_date": "2026-12-14",
+      "initial_capital": 100000.0,
+      "cash": 100000.0,
+      "receivable_dividends": [],
+      "positions": {},
+      "pending_orders": [],
+      "trades": [],
+      "corporate_events": [],
+      "nav_history": [
+        {
+          "date": "2026-12-14",
+          "equity": 100000.0,
+          "cash": 100000.0,
+          "receivable_dividends": 0,
+          "return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "positions_count": 0,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
+        }
+      ],
+      "gate_blocks_count": 0
+    }
+  }
+}

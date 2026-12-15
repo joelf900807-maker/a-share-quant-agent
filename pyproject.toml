@@ -1,0 +1,17 @@
+[project]
+name = "a-share-quant-agent"
+version = "3.5.0"
+description = "全球场内ETF宏观基本面多因子量化决策与不可篡改前瞻模拟盘验证平台"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "requests>=2.31",
+    "baostock>=0.8.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

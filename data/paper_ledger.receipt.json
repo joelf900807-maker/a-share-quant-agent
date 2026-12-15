@@ -1,0 +1,8 @@
+{
+  "version": "3.5",
+  "signal_date": "2026-12-14",
+  "target_exec_date": "2026-12-15",
+  "expires_at": "2026-12-15T09:25:00+08:00",
+  "published_at": "2026-12-15T13:43:27+08:00",
+  "pending_batch_sha256": "a7386d19ebba71df2c1c91af8648ad2cfc44ec68199c3d45c7c52c8622cc0af6"
+}
