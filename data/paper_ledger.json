@@ -3,7 +3,7 @@
   "strategy_version": "3.5.0",
   "inception_date": "2026-12-14",
   "inception_locked_at": "2026-12-15T13:43:27+08:00",
-  "last_processed_date": "2026-12-17",
+  "last_processed_date": "2026-12-18",
   "audit_log": [
     {
       "event": "EXPIRED_AT_GENERATION",
@@ -36,24 +36,24 @@
           "shares": 19100,
           "avg_cost": 0.72847,
           "name": "主要消费ETF",
-          "last_valid_price": 0.725,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 0.729,
+          "last_price_date": "2026-12-18",
           "bought_today": 19100
         },
         "511220": {
           "shares": 5400,
           "avg_cost": 10.15159,
           "name": "城投债ETF",
-          "last_valid_price": 10.122,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 10.105,
+          "last_price_date": "2026-12-18",
           "bought_today": 5400
         },
         "511260": {
           "shares": 200,
           "avg_cost": 137.11205,
           "name": "10年国债ETF",
-          "last_valid_price": 137.143,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 136.981,
+          "last_price_date": "2026-12-18",
           "bought_today": 200
         }
       },
@@ -144,6 +144,17 @@
           "positions_count": 3,
           "valuation_status": "MARK_TO_MARKET",
           "stale_codes": []
+        },
+        {
+          "date": "2026-12-18",
+          "equity": 99732.24,
+          "cash": 3845.14,
+          "receivable_dividends": 0,
+          "return_pct": -0.00268,
+          "drawdown_pct": -0.00268,
+          "positions_count": 3,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
         }
       ],
       "gate_blocks_count": 0
@@ -161,56 +172,56 @@
           "shares": 3700,
           "avg_cost": 1.29092,
           "name": "恒生ETF",
-          "last_valid_price": 1.293,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 1.295,
+          "last_price_date": "2026-12-18",
           "bought_today": 3700
         },
         "159928": {
           "shares": 13500,
           "avg_cost": 0.72847,
           "name": "主要消费ETF",
-          "last_valid_price": 0.725,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 0.729,
+          "last_price_date": "2026-12-18",
           "bought_today": 13500
         },
         "511220": {
           "shares": 4200,
           "avg_cost": 10.1516,
           "name": "城投债ETF",
-          "last_valid_price": 10.122,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 10.105,
+          "last_price_date": "2026-12-18",
           "bought_today": 4200
         },
         "511260": {
           "shares": 100,
           "avg_cost": 137.1121,
           "name": "10年国债ETF",
-          "last_valid_price": 137.143,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 136.981,
+          "last_price_date": "2026-12-18",
           "bought_today": 100
         },
         "512890": {
           "shares": 11300,
           "avg_cost": 1.2378,
           "name": "红利低波ETF",
-          "last_valid_price": 1.231,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 1.237,
+          "last_price_date": "2026-12-18",
           "bought_today": 11300
         },
         "513030": {
           "shares": 2800,
           "avg_cost": 1.64518,
           "name": "德国DAX ETF",
-          "last_valid_price": 1.652,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 1.658,
+          "last_price_date": "2026-12-18",
           "bought_today": 2800
         },
         "518880": {
           "shares": 800,
           "avg_cost": 7.53101,
           "name": "黄金ETF",
-          "last_valid_price": 7.557,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 7.523,
+          "last_price_date": "2026-12-18",
           "bought_today": 800
         }
       },
@@ -353,6 +364,17 @@
           "positions_count": 7,
           "valuation_status": "MARK_TO_MARKET",
           "stale_codes": []
+        },
+        {
+          "date": "2026-12-18",
+          "equity": 99833.81,
+          "cash": 4422.81,
+          "receivable_dividends": 0,
+          "return_pct": -0.00166,
+          "drawdown_pct": -0.00166,
+          "positions_count": 7,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
         }
       ],
       "gate_blocks_count": 0
@@ -370,48 +392,48 @@
           "shares": 15400,
           "avg_cost": 1.29084,
           "name": "恒生ETF",
-          "last_valid_price": 1.293,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 1.295,
+          "last_price_date": "2026-12-18",
           "bought_today": 15400
         },
         "510300": {
           "shares": 2900,
           "avg_cost": 4.08065,
           "name": "沪深300ETF",
-          "last_valid_price": 4.069,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 4.078,
+          "last_price_date": "2026-12-18",
           "bought_today": 2900
         },
         "510880": {
           "shares": 1400,
           "avg_cost": 3.44744,
           "name": "红利ETF",
-          "last_valid_price": 3.43,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 3.45,
+          "last_price_date": "2026-12-18",
           "bought_today": 1400
         },
         "511220": {
           "shares": 4000,
           "avg_cost": 10.15159,
           "name": "城投债ETF",
-          "last_valid_price": 10.122,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 10.105,
+          "last_price_date": "2026-12-18",
           "bought_today": 4000
         },
         "511260": {
           "shares": 100,
           "avg_cost": 137.1121,
           "name": "10年国债ETF",
-          "last_valid_price": 137.143,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 136.981,
+          "last_price_date": "2026-12-18",
           "bought_today": 100
         },
         "512890": {
           "shares": 4000,
           "avg_cost": 1.23787,
           "name": "红利低波ETF",
-          "last_valid_price": 1.231,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 1.237,
+          "last_price_date": "2026-12-18",
           "bought_today": 4000
         }
       },
@@ -541,6 +563,17 @@
           "positions_count": 6,
           "valuation_status": "MARK_TO_MARKET",
           "stale_codes": []
+        },
+        {
+          "date": "2026-12-18",
+          "equity": 99857.03,
+          "cash": 4191.73,
+          "receivable_dividends": 0,
+          "return_pct": -0.00143,
+          "drawdown_pct": -0.00143,
+          "positions_count": 6,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
         }
       ],
       "gate_blocks_count": 0
@@ -558,40 +591,40 @@
           "shares": 5700,
           "avg_cost": 1.29084,
           "name": "恒生ETF",
-          "last_valid_price": 1.293,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 1.295,
+          "last_price_date": "2026-12-18",
           "bought_today": 5700
         },
         "510300": {
           "shares": 6100,
           "avg_cost": 4.08065,
           "name": "沪深300ETF",
-          "last_valid_price": 4.069,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 4.078,
+          "last_price_date": "2026-12-18",
           "bought_today": 6100
         },
         "511220": {
           "shares": 2300,
           "avg_cost": 10.1516,
           "name": "城投债ETF",
-          "last_valid_price": 10.122,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 10.105,
+          "last_price_date": "2026-12-18",
           "bought_today": 2300
         },
         "511260": {
           "shares": 100,
           "avg_cost": 137.1121,
           "name": "10年国债ETF",
-          "last_valid_price": 137.143,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 136.981,
+          "last_price_date": "2026-12-18",
           "bought_today": 100
         },
         "518880": {
           "shares": 1900,
           "avg_cost": 7.53089,
           "name": "黄金ETF",
-          "last_valid_price": 7.557,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 7.523,
+          "last_price_date": "2026-12-18",
           "bought_today": 1900
         }
       },
@@ -689,6 +722,20 @@
           "amount": 0.0,
           "fee": 0.0,
           "reason": "溢价率 +15.19% 超过上限 +2.5%，硬阻断禁止追高"
+        },
+        {
+          "order_id": null,
+          "date": "2026-12-18",
+          "code": "513500",
+          "name": "标普500ETF",
+          "side": "BUY",
+          "status": "BLOCKED_BY_GATE",
+          "shares": 0,
+          "planned_shares": 0,
+          "price": null,
+          "amount": 0.0,
+          "fee": 0.0,
+          "reason": "溢价率 +13.93% 超过上限 +2.5%，硬阻断禁止追高"
         }
       ],
       "corporate_events": [],
@@ -736,9 +783,20 @@
           "positions_count": 5,
           "valuation_status": "MARK_TO_MARKET",
           "stale_codes": []
+        },
+        {
+          "date": "2026-12-18",
+          "equity": 99872.28,
+          "cash": 16381.68,
+          "receivable_dividends": 0,
+          "return_pct": -0.00128,
+          "drawdown_pct": -0.00128,
+          "positions_count": 5,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
         }
       ],
-      "gate_blocks_count": 2
+      "gate_blocks_count": 3
     },
     "benchmark_hs300": {
       "strategy_id": "benchmark_hs300",
@@ -753,8 +811,8 @@
           "shares": 24300,
           "avg_cost": 4.08065,
           "name": "沪深300ETF",
-          "last_valid_price": 4.069,
-          "last_price_date": "2026-12-17",
+          "last_valid_price": 4.078,
+          "last_price_date": "2026-12-18",
           "bought_today": 24300
         }
       },
@@ -819,6 +877,17 @@
           "positions_count": 1,
           "valuation_status": "MARK_TO_MARKET",
           "stale_codes": []
+        },
+        {
+          "date": "2026-12-18",
+          "equity": 99935.59,
+          "cash": 840.19,
+          "receivable_dividends": 0,
+          "return_pct": -0.00064,
+          "drawdown_pct": -0.00064,
+          "positions_count": 1,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
         }
       ],
       "gate_blocks_count": 0
@@ -871,6 +940,17 @@
         },
         {
           "date": "2026-12-17",
+          "equity": 100000.0,
+          "cash": 100000.0,
+          "receivable_dividends": 0,
+          "return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "positions_count": 0,
+          "valuation_status": "MARK_TO_MARKET",
+          "stale_codes": []
+        },
+        {
+          "date": "2026-12-18",
           "equity": 100000.0,
           "cash": 100000.0,
           "receivable_dividends": 0,
