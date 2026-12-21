@@ -2,11 +2,11 @@
   "meta": {
     "version": "3.5.0",
     "asof": "2026-12-18",
-    "generated_at": "2026-12-19T02:22:27+08:00"
+    "generated_at": "2026-12-21T10:34:46+08:00"
   },
   "data_quality": {
     "asof": "2026-12-18",
-    "generated_at": "2026-12-19T02:22:27+08:00",
+    "generated_at": "2026-12-21T10:34:46+08:00",
     "source": "BaoStock(不复权) + 天天基金(全历史NAV/申赎/公告分红拆分) + 中证官方PE + CN10Y + 新浪8路全量核验 + CBOE VIX",
     "offline": false,
     "universe_total": 35,
@@ -24,7 +24,7 @@
       "H30269": 1934
     },
     "cn10y_latest": 1.5054,
-    "vix_latest_date": "2026-12-17",
+    "vix_latest_date": "2026-12-18",
     "crosscheck": {
       "510300": {
         "ok": true,
