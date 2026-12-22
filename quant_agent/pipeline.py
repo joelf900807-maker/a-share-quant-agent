@@ -39,6 +39,7 @@ def run_pipeline(
     backtest_start: str = BACKTEST_START_DATE,
     reset_incompatible_ledger: bool = False,
     run_sensitivity: bool = True,
+    require_asof: bool = False,
 ) -> dict:
     data_dir = project_root / "data"
     docs_dir = project_root / "docs"
@@ -52,6 +53,7 @@ def run_pipeline(
         asof=asof,
         offline=offline,
         force_refresh=force_refresh,
+        require_asof=require_asof,
     )
 
     # 2. 构建宏观大盘温度计（含真实ERP与中证PE）+ 35分支横截面多因子
@@ -141,6 +143,7 @@ def run_pipeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="A股宏观多因子量化决策与模拟盘系统 V3.0")
     parser.add_argument("--asof", type=str, default=None, help="指定截止已收盘日期 YYYY-MM-DD")
+    parser.add_argument("--require-asof", action="store_true", help="严格要求目标收盘日，核心数据缺失即停止发布")
     parser.add_argument("--offline", action="store_true", help="仅使用本地缓存运行")
     parser.add_argument("--force-refresh", action="store_true", help="强制全量重拉行情")
     parser.add_argument("--reset-ledger", action="store_true", help="显式重置旧版不兼容模拟盘账本为V3.0")
@@ -156,6 +159,7 @@ def main() -> None:
         force_refresh=args.force_refresh,
         reset_incompatible_ledger=args.reset_ledger,
         run_sensitivity=not args.no_sensitivity,
+        require_asof=args.require_asof,
     )
     m = rep["macro_latest"]
     d = rep["today_decisions"]["ai_adaptive"]

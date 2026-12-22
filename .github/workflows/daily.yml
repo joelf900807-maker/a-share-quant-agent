@@ -26,53 +26,24 @@ concurrency:
 
 jobs:
   daily-quant-run:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: 拉取仓库代码与历史账本
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.ref }}
+          ref: main
 
       - name: 判断本次是否需要更新
         id: freshness
         env:
           EVENT_NAME: ${{ github.event_name }}
-        run: |
-          python - <<'PY'
-          import datetime as dt
-          import json
-          import os
-          import re
-          from pathlib import Path
-          from zoneinfo import ZoneInfo
-
-          now = dt.datetime.now(ZoneInfo("Asia/Shanghai"))
-          today = now.date().isoformat()
-          event = os.environ["EVENT_NAME"]
-          expected = today
-          if event == "push":
-              expected = Path(".github/quant-refresh.request").read_text(encoding="utf-8").strip()
-              if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", expected) or dt.date.fromisoformat(expected) > now.date():
-                  raise SystemExit("补跑请求日期无效，不执行")
-          def read_date(path, *keys):
-              obj = json.loads(Path(path).read_text(encoding="utf-8"))
-              for key in keys:
-                  obj = obj.get(key, {})
-              return obj if isinstance(obj, str) else ""
-          report = read_date("docs/report.json", "meta", "asof")
-          ledger = read_date("data/paper_ledger.json", "last_processed_date")
-          fresh = min(report, ledger) >= expected
-          run = event == "workflow_dispatch" or not fresh
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              print("run=" + str(run).lower(), file=out)
-              print("expected=" + expected, file=out)
-          print(f"报告={report}；账本={ledger}；目标={expected}；运行={run}")
-          PY
+        run: python -m quant_agent.workflow_freshness
 
       - name: 配置 Python 3.12
         if: steps.freshness.outputs.run == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
 
@@ -88,24 +59,15 @@ jobs:
 
       - name: 执行全市场扫描、统一微结构回测与前瞻模拟盘记账
         if: steps.freshness.outputs.run == 'true'
-        run: python -m quant_agent.pipeline --no-sensitivity
-
-      - name: 验证补跑拿到目标交易日数据
-        if: steps.freshness.outputs.run == 'true' && github.event_name == 'push'
         env:
           EXPECTED_DATE: ${{ steps.freshness.outputs.expected }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
+        run: python -m quant_agent.pipeline --no-sensitivity --asof "$EXPECTED_DATE" --require-asof
 
-          expected = os.environ["EXPECTED_DATE"]
-          report = json.loads(Path("docs/report.json").read_text(encoding="utf-8"))["meta"]["asof"]
-          ledger = json.loads(Path("data/paper_ledger.json").read_text(encoding="utf-8"))["last_processed_date"]
-          if min(report, ledger) < expected:
-              raise SystemExit(f"未拿到 {expected} 行情：报告 {report}，账本 {ledger}，不发布旧数据")
-          PY
+      - name: 验证报告与账本均完整覆盖目标交易日
+        if: steps.freshness.outputs.run == 'true'
+        env:
+          EXPECTED_DATE: ${{ steps.freshness.outputs.expected }}
+        run: python -m quant_agent.workflow_freshness --verify "$EXPECTED_DATE"
 
       - name: 提交不可篡改模拟盘账本与最新决策看板
         if: steps.freshness.outputs.run == 'true'
@@ -113,6 +75,7 @@ jobs:
           git config user.name "quant-agent-bot"
           git config user.email "bot@users.noreply.github.com"
           git add data/paper_ledger.json data/paper_ledger.receipt.json docs/index.html docs/report.json
+          if [ -f data/cache/vix.csv ]; then git add data/cache/vix.csv; fi
           if git diff --cached --quiet; then
             echo "今日无新增变更（非交易日或已完成记账）"
           else

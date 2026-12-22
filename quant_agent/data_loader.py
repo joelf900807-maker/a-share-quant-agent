@@ -10,6 +10,9 @@ import json
 from pathlib import Path
 import re
 import time
+import logging
+import tempfile
+import os
 from zoneinfo import ZoneInfo
 
 import baostock as bs
@@ -54,6 +57,47 @@ class MarketBundle:
     quality: dict
 
 
+LOG = logging.getLogger(__name__)
+
+
+class PermanentLoginError(RuntimeError):
+    """明确的供应商拒绝不应在短时间反复冲击服务。"""
+
+
+def _retry(label, operation, attempts: int = 3):
+    for attempt in range(1, attempts + 1):
+        try:
+            return operation()
+        except PermanentLoginError:
+            raise
+        except (RuntimeError, ValueError, OSError, requests.RequestException) as exc:
+            LOG.warning("%s 第%d/%d次失败: %s", label, attempt, attempts, exc)
+            if attempt == attempts:
+                raise
+            time.sleep(2 ** (attempt - 1))
+
+
+def _baostock_login():
+    def attempt():
+        lg = bs.login()
+        if lg.error_code != "0":
+            msg = f"BaoStock 登录失败 [{lg.error_code}]: {lg.error_msg}"
+            if str(lg.error_code) == "10001011" or "黑名单" in str(lg.error_msg):
+                raise PermanentLoginError(msg)
+            raise RuntimeError(msg)
+        return lg
+    return _retry("BaoStock 登录", attempt)
+
+
+def _load_core_raw(cache_path, bs_code, end_date_str, force_refresh, required_session=None):
+    def attempt():
+        df = _load_or_update_bs_raw(cache_path, bs_code, end_date_str, force_refresh)
+        if df.empty or (required_session is not None and required_session not in df.index):
+            raise ValueError(f"{bs_code} 未覆盖核心目标交易日 {required_session}")
+        return df
+    return _retry(f"核心行情 {bs_code}", attempt)
+
+
 def _to_bs_code(symbol: str) -> str:
     return f"{symbol[:2]}.{symbol[2:]}"
 
@@ -73,12 +117,13 @@ def _request_with_fallback(
     timeout: int = 15,
     prefer_direct: bool = True,
     referer: str | None = None,
+    attempts_per_route: int = 3,
 ) -> bytes:
     order = [False, True] if prefer_direct else [True, False]
     last_err: Exception | None = None
     for use_proxy in order:
         sess = _make_session(use_proxy, referer=referer)
-        for attempt in range(3):
+        for attempt in range(attempts_per_route):
             try:
                 resp = sess.get(url, timeout=timeout)
                 resp.raise_for_status()
@@ -87,7 +132,8 @@ def _request_with_fallback(
                 return resp.content
             except Exception as exc:
                 last_err = exc
-                time.sleep(0.4 * (attempt + 1))
+                if attempt + 1 < attempts_per_route:
+                    time.sleep(0.4 * 2 ** attempt)
     raise RuntimeError(f"请求失败 {url}: {last_err}") from last_err
 
 
@@ -421,15 +467,81 @@ def _fetch_sina_recent(symbol: str, datalen: int = 60) -> pd.DataFrame:
     return df[["open", "close", "high", "low", "volume"]].dropna()
 
 
-def _fetch_cboe_vix() -> pd.Series:
-    url = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
-    raw = _request_with_fallback(url, timeout=20, prefer_direct=False)
-    df = pd.read_csv(io.BytesIO(raw))
-    df["DATE"] = pd.to_datetime(df["DATE"], format="%m/%d/%Y")
-    s = df.set_index("DATE").sort_index()["CLOSE"].astype(float).dropna()
-    s = s[~s.index.duplicated(keep="last")]
+def _validate_vix(series: pd.Series) -> pd.Series:
+    s = pd.to_numeric(series, errors="coerce").dropna().astype(float)
+    s.index = pd.DatetimeIndex(s.index)
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    if s.empty or not np.isfinite(s).all() or not (s > 0).all():
+        raise ValueError("VIX 缺失或包含无效数值")
     s.name = "vix"
     return s
+
+
+def _fetch_cboe_vix() -> pd.Series:
+    url = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+    raw = _request_with_fallback(url, timeout=20, prefer_direct=False, attempts_per_route=1)
+    df = pd.read_csv(io.BytesIO(raw))
+    if not {"DATE", "CLOSE"}.issubset(df):
+        raise ValueError("CBOE VIX 返回字段不完整")
+    df["DATE"] = pd.to_datetime(df["DATE"], format="%m/%d/%Y")
+    return _validate_vix(df.set_index("DATE")["CLOSE"])
+
+
+def _fetch_fred_vix() -> pd.Series:
+    # FRED VIXCLS 的原始发布方也是 CBOE；缺失节假日为 "."，不填造数值。
+    url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS"
+    raw = _request_with_fallback(url, timeout=20, prefer_direct=False, attempts_per_route=1)
+    df = pd.read_csv(io.BytesIO(raw))
+    date_col = "observation_date" if "observation_date" in df else "DATE"
+    if not {date_col, "VIXCLS"}.issubset(df):
+        raise ValueError("FRED VIXCLS 返回字段不完整")
+    df[date_col] = pd.to_datetime(df[date_col])
+    return _validate_vix(df.set_index(date_col)["VIXCLS"])
+
+
+def _usable_vix(series: pd.Series, asof: pd.Timestamp) -> pd.Series:
+    s = _validate_vix(series)
+    prior = s.loc[s.index < asof]
+    # 与 factors.py 的严格前一日/7天对齐一致；不把陈旧缓存伪装成当天数值。
+    if len(prior) < 120 or asof - prior.index[-1] > pd.Timedelta(days=7):
+        raise ValueError(f"VIX 未覆盖 {asof.date()} 所需的历史或最近7天有效值")
+    return s
+
+
+def _write_vix_cache(path: Path, series: pd.Series):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        name = tmp.name
+    try:
+        series.to_frame("vix").to_csv(name, index_label="date")
+        os.replace(name, path)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+
+
+def _load_vix(path: Path, asof: pd.Timestamp, warnings: list[str]) -> tuple[pd.Series, str]:
+    try:
+        vix = _retry("CBOE VIX", lambda: _usable_vix(_fetch_cboe_vix(), asof))
+        _write_vix_cache(path, vix)
+        return vix, "CBOE"
+    except (RuntimeError, ValueError, OSError, requests.RequestException) as exc:
+        warnings.append(f"CBOE VIX 拉取失败: {exc}")
+    if path.exists():
+        try:
+            cached = pd.read_csv(path, index_col="date", parse_dates=True)["vix"]
+            vix = _usable_vix(cached, asof)
+            warnings.append("VIX 降级使用有效缓存，未伪造新报价")
+            return vix, "cache"
+        except (KeyError, ValueError, OSError) as exc:
+            warnings.append(f"VIX 缓存不可用: {exc}")
+    try:
+        vix = _retry("FRED VIXCLS", lambda: _usable_vix(_fetch_fred_vix(), asof))
+        _write_vix_cache(path, vix)
+        warnings.append("VIX 使用 FRED VIXCLS（原始发布方 CBOE）兜底")
+        return vix, "FRED VIXCLS"
+    except (RuntimeError, ValueError, OSError, requests.RequestException) as exc:
+        raise RuntimeError(f"VIX 无有效在线或缓存数据，停止本轮发布，等待下一次重试: {exc}") from exc
 
 
 def resolve_latest_closed_date(hs300_df: pd.DataFrame, now: datetime, explicit_asof: str | None) -> pd.Timestamp:
@@ -464,8 +576,17 @@ def load_market_bundle(
     asof: str | None = None,
     offline: bool = False,
     force_refresh: bool = False,
+    require_asof: bool = False,
 ) -> MarketBundle:
     now = datetime.now(SHANGHAI_TZ)
+    if require_asof and not asof:
+        raise ValueError("require_asof 必须提供目标交易日")
+    required_session = pd.Timestamp(asof) if require_asof else None
+    if required_session is not None:
+        from .exchange_calendar import latest_closed_session, is_exchange_session
+        if (not is_exchange_session(required_session.date())
+                or required_session > pd.Timestamp(latest_closed_session(now))):
+            raise ValueError("目标必须是已收盘且日历覆盖的交易日")
     end_date_str = max(now.date(), date.today()).strftime("%Y-%m-%d")
     kline_dir = cache_dir / "klines"
     nav_dir = cache_dir / "nav"
@@ -489,48 +610,40 @@ def load_market_bundle(
             if p.exists():
                 etf_raw[asset.code] = pd.read_csv(p, index_col="date", parse_dates=True).sort_index()
         vix = pd.read_csv(cache_dir / "vix.csv", index_col="date", parse_dates=True).sort_index()["vix"].astype(float)
+        vix_source = "offline cache"
         sub_cache = cache_dir / "subscription_status.json"
         if sub_cache.exists():
             subscription_status = json.loads(sub_cache.read_text(encoding="utf-8"))
     else:
-        lg = bs.login()
-        if lg.error_code != "0":
-            raise RuntimeError(f"BaoStock 登录失败: {lg.error_msg}")
+        _baostock_login()
         try:
             for key, (sym, _) in BROAD_INDICES.items():
                 try:
-                    indices[key] = _load_or_update_bs_raw(
-                        kline_dir / f"idx_{sym}.csv", _to_bs_code(sym), end_date_str, force_refresh
-                    )
+                    args = (kline_dir / f"idx_{sym}.csv", _to_bs_code(sym), end_date_str, force_refresh)
+                    indices[key] = (_load_core_raw(*args, required_session=required_session)
+                                    if key == "hs300" else _load_or_update_bs_raw(*args))
                 except Exception as exc:
                     errors.append(f"idx:{key} -> {exc}")
 
             for asset in UNIVERSE:
                 bs_code = _to_bs_code(asset.symbol)
                 try:
-                    etf_raw[asset.code] = _load_or_update_bs_raw(
-                        kline_dir / f"etf_{asset.code}_raw.csv", bs_code, end_date_str, force_refresh
-                    )
+                    args = (kline_dir / f"etf_{asset.code}_raw.csv", bs_code, end_date_str, force_refresh)
+                    etf_raw[asset.code] = (_load_core_raw(*args, required_session=required_session)
+                                           if asset.code == "510300" else _load_or_update_bs_raw(*args))
                 except Exception as exc:
                     errors.append(f"etf:{asset.code} -> {exc}")
         finally:
             bs.logout()
 
-        try:
-            vix = _fetch_cboe_vix()
-            vix.to_frame("vix").to_csv(cache_dir / "vix.csv", index_label="date")
-        except Exception as exc:
-            vix_path = cache_dir / "vix.csv"
-            if vix_path.exists():
-                vix = pd.read_csv(vix_path, index_col="date", parse_dates=True).sort_index()["vix"].astype(float)
-                errors.append(f"vix在线拉取失败已降级使用缓存: {exc}")
-            else:
-                raise RuntimeError(f"VIX数据拉取失败且无本地缓存: {exc}") from exc
-
     if "hs300" not in indices or "510300" not in etf_raw:
         raise RuntimeError(f"核心基准数据缺失，中止运行: {errors}")
 
     asof_ts = resolve_latest_closed_date(indices["hs300"], now, asof)
+    if (required_session is not None and asof_ts != required_session) or asof_ts not in etf_raw["510300"].index:
+        raise RuntimeError(f"核心基准未覆盖目标收盘日 {required_session or asof_ts}，停止发布")
+    if not offline:
+        vix, vix_source = _load_vix(cache_dir / "vix.csv", asof_ts, errors)
 
     for k in list(indices.keys()):
         indices[k] = indices[k].loc[:asof_ts].copy()
@@ -637,6 +750,7 @@ def load_market_bundle(
         "adj_anomalies": adj_anomalies,
         "csi_pe_loaded": {k: int(len(v)) for k, v in csi_pe.items()},
         "cn10y_latest": round(float(cn10y_yield.iloc[-1]), 4) if not cn10y_yield.empty else None,
+        "vix_source": vix_source,
         "vix_latest_date": str(vix.index.max().date()) if not vix.empty else None,
         "crosscheck": crosscheck,
         "crosscheck_passed": crosscheck_passed,
