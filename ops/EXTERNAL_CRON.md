@@ -58,5 +58,5 @@ export default {
 - 两种方案二选一即可，不同时启用；保留原生 cron 作为兜底。工作流并发组继续串行化，启动时取 main 最新状态。
 - 外部触发比原生 GitHub cron 更可控，但仍可能遇到 GitHub runner 排队、数据源错误；无法保证 09:25 前完成。原有 09:25 前双重发布时间校验丝毫不放宽，晚到只做符合规则的结算，不补造挂单。
 - BaoStock 黑名单是供应商明确拒绝，短时间反复重试不能恢复，应等待后续触发，必要时联系官方。新日志记录错误类型和次数；不绕过限制。
-- 2026 日历只覆盖至 12/31；须在交易所正式 2027 日历公告发布后更新共享日历，未知年份仍停止发单，不能猜。
+- 共享休市日历现已覆盖至 2027-12-31；须在交易所正式 2028 日历公告发布后更新共享日历，未知年份仍停止发单，不能猜。
 - 资料：[GitHub workflow dispatch REST API](https://docs.github.com/en/rest/actions/workflows?apiVersion=2026-03-10#create-a-workflow-dispatch-event)；[cron-job.org 文档](https://docs.cron-job.org/rest-api.html)；[Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)；[Cloudflare Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)。

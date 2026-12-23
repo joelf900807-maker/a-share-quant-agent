@@ -336,8 +336,12 @@ def test_exchange_calendar_holiday_and_strict_unique_session_binding():
     assert next_exchange_session("2026-04-30") == "2026-05-06"
     # 2026 国庆休市 10-01 ~ 10-07，09-30 收盘后唯一目标会话必须是 2026-10-08
     assert next_exchange_session("2026-09-30") == "2026-10-08"
-    # 超出已维护日历覆盖年份（2026-12-31 之后落入 2027）必须返回 None 强制停发新单
-    assert next_exchange_session("2026-12-31") is None
+    # 2026-12-31 跨年进入 2027（01-01~01-03 元旦休市），下一交易日必须是 2027-01-04
+    assert next_exchange_session("2026-12-31") == "2027-01-04"
+    # 2027 春节除夕 02-05 ~ 02-14 休市，02-04 收盘后下一交易日必须是 2027-02-15
+    assert next_exchange_session("2027-02-04") == "2027-02-15"
+    # 超出已维护日历覆盖年份（2027-12-31 之后落入 2028）必须返回 None 强制停发新单
+    assert next_exchange_session("2027-12-31") is None
 
     # 缺失 target_exec_date 或 expires_at 必须拒绝
     ok_missing, _ = _is_order_valid_for_session(
@@ -491,10 +495,10 @@ def test_leave_one_out_ablation_skips_removed_factor_nan():
 
 
 def test_uncovered_calendar_year_halts_new_orders():
-    """回归 Codex P0：日历未覆盖年份（如落入 2027）必须写入 CALENDAR_UNCOVERED_HALT 并停止发单！"""
+    """回归 Codex P0：日历未覆盖年份（如落入 2028）必须写入 CALENDAR_UNCOVERED_HALT 并停止发单！"""
     bundle = _make_synthetic_bundle(n_days=140)
-    # 将整个日期轴平移到 2026-12-31 结尾
-    new_dates = pd.bdate_range(end="2026-12-31", periods=140)
+    # 将整个日期轴平移到 2027-12-31 结尾
+    new_dates = pd.bdate_range(end="2027-12-31", periods=140)
     for k in bundle.indices:
         bundle.indices[k].index = new_dates
     for c in bundle.etf_raw:
@@ -511,7 +515,7 @@ def test_uncovered_calendar_year_halts_new_orders():
     w = generate_all_strategy_weights(ctx)
     with tempfile.TemporaryDirectory() as tmp:
         lp = Path(tmp) / "paper_ledger.json"
-        ledger = update_paper_ledger(lp, ctx, w, now_shanghai=datetime.fromisoformat("2026-12-31T18:30:00+08:00"))
+        ledger = update_paper_ledger(lp, ctx, w, now_shanghai=datetime.fromisoformat("2027-12-31T18:30:00+08:00"))
         assert any(ev["event"] == "CALENDAR_UNCOVERED_HALT" for ev in ledger["audit_log"])
         assert all(len(a["pending_orders"]) == 0 for a in ledger["accounts"].values())
 

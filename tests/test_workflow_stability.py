@@ -24,6 +24,16 @@ TZ = ZoneInfo("Asia/Shanghai")
     ("2026-10-07 20:00:00", "2026-09-30"),
     ("2026-10-10 20:00:00", "2026-10-09"),  # 调休周六仍休市
     ("2027-01-01 08:30:00", "2026-12-31"),
+    ("2027-01-01 19:00:00", "2026-12-31"),  # 2027元旦周五休市
+    ("2027-01-04 18:15:00", "2027-01-04"),  # 2027新年首个交易日
+    ("2027-01-31 19:00:00", "2027-01-29"),  # 春节调休周日仍休市
+    ("2027-02-14 19:00:00", "2027-02-04"),  # 春节长假+调休周日仍回溯至节前02-04
+    ("2027-05-08 19:00:00", "2027-05-07"),  # 五一调休周六仍休市
+    ("2027-06-09 19:00:00", "2027-06-08"),  # 端午周三单日休市
+    ("2027-09-15 19:00:00", "2027-09-14"),  # 中秋周三单日休市
+    ("2027-10-07 20:00:00", "2027-09-30"),  # 国庆长假休市
+    ("2027-10-09 20:00:00", "2027-10-08"),  # 国庆调休周六仍休市
+    ("2028-01-01 08:30:00", "2027-12-31"),
 ])
 def test_latest_closed(now, expected):
     assert latest_closed_session(datetime.fromisoformat(now).replace(tzinfo=TZ)) == expected
@@ -31,7 +41,7 @@ def test_latest_closed(now, expected):
 
 def test_unknown_calendar_fails_closed():
     with pytest.raises(ValueError, match="日历不覆盖"):
-        latest_closed_session(datetime(2027, 1, 4, 16, tzinfo=TZ))
+        latest_closed_session(datetime(2028, 1, 4, 16, tzinfo=TZ))
 
 
 def write_dates(root, report, ledger):
