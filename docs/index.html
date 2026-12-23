@@ -63,6 +63,19 @@ th { background: var(--surface2); font-weight: 600; }
 .verdict { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--surface2); border: 1px solid var(--border); }
 .tag-ok { color: #059669; font-weight: 700; }
 .tag-bad { color: #dc2626; font-weight: 700; }
+.stale-tag { font-size: 11px; color: #b45309; background: rgba(245,158,11,0.16); padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+.details-wrap { margin-top: 14px; display: grid; gap: 8px; }
+.details-hint { font-size: 12.5px; color: var(--muted); margin: 14px 0 6px; }
+.acct-details { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); overflow: hidden; }
+.acct-details summary { padding: 10px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; list-style: none; user-select: none; background: var(--surface2); }
+.acct-details summary::-webkit-details-marker { display: none; }
+.acct-details summary::before { content: "▸ "; color: var(--primary); font-weight: 700; margin-right: 4px; }
+.acct-details[open] summary::before { content: "▾ "; }
+.acct-body { padding: 12px 14px; }
+.sub-label { font-size: 12.5px; font-weight: 600; color: var(--text); margin: 8px 0 6px; }
+.sub-label:first-child { margin-top: 0; }
+.sub-table { font-size: 12.5px; }
+.sub-table th, .sub-table td { padding: 7px 9px; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; font-size: 12.5px; }
 .leg-item { display: inline-flex; align-items: center; gap: 6px; }
 .leg-item i { width: 12px; height: 4px; display: inline-block; border-radius: 2px; }
@@ -92,7 +105,7 @@ footer { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2
   <div class="alert-box"><div class="alert-title">🛡️ 今日官方溢价率与申赎硬闸门已生效（以下高溢价标的被强制禁止新买/加仓）</div><div class="block-grid"><div class="block-chip"><strong>513100 纳指ETF</strong> · 溢价 +18.61% · 暂停申购 → 已硬阻断禁止买入</div><div class="block-chip"><strong>513500 标普500ETF</strong> · 溢价 +10.06% · 暂停申购 → 已硬阻断禁止买入</div></div></div>
 
   <section>
-    <h2><span>一、今日收盘决策建议（按策略切换，严格执行高溢价拦截）</span><small class="muted">收盘出信号 → 次日真实开盘价执行，无盘中实时止损</small></h2>
+    <h2><span>一、今日收盘决策建议（按策略切换，严格执行高溢价拦截）</span><small class="muted">理论目标仓位（实际成交持仓请看第三节）｜收盘出信号 → 次日真实开盘价执行，无盘中实时止损</small></h2>
     <div class="tabs"><button class="tab-btn active" onclick="showTab('ai_adaptive', this)">AI 全球控波低频轮动主理人</button><button class="tab-btn" onclick="showTab('low_vol_all_weather', this)">低波全天候 · 独立风险平价</button><button class="tab-btn" onclick="showTab('value_dca', this)">核心资产基本面估值定投</button></div>
     <div id="tab-ai_adaptive" class="tab-panel active">
               <div class="headline-bar">防御债券主导：债金 84% + 少量权益 14% + 现金 2%</div>
@@ -398,58 +411,566 @@ footer { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2
     <h2><span>三、不可篡改前瞻模拟盘账本（V3.5 · 09:25盘前可信锁单）</span><small class="muted">最后处理收盘日：2026-12-23</small></h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>模拟账户</th><th>最新总资产</th><th>可用现金</th><th>累计收益</th><th>持仓数</th><th>已锁定次交易日开盘计划单</th><th>锁单时间戳</th></tr></thead>
+        <thead><tr><th>模拟账户</th><th>最新总资产</th><th>可用现金</th><th>累计收益</th><th>持仓数</th><th>成交 / 拦截</th><th>最近一次操作</th><th>已锁定次交易日开盘计划单</th><th>锁单时间戳</th></tr></thead>
         <tbody><tr>
               <td><strong>AI 全球控波低频轮动主理人</strong></td>
               <td>¥99,762.64</td>
               <td>¥3,845.14</td>
-              <td>-0.24%</td>
+              <td class="neg">-0.24%</td>
               <td>3 只</td>
+              <td>3笔 / 0拦</td>
+              <td><small>2026-12-17 买3笔</small></td>
               <td><small>无挂单（空仓/保持）</small></td>
               <td><small class="muted">2026-12-15T13:43:27+08:00</small></td>
             </tr><tr>
               <td><strong>低波全天候 · 独立风险平价</strong></td>
               <td>¥100,115.21</td>
               <td>¥4,422.81</td>
-              <td>+0.11%</td>
+              <td class="pos">+0.11%</td>
               <td>7 只</td>
+              <td>7笔 / 0拦</td>
+              <td><small>2026-12-17 买7笔</small></td>
               <td><small>无挂单（空仓/保持）</small></td>
               <td><small class="muted">2026-12-15T13:43:27+08:00</small></td>
             </tr><tr>
               <td><strong>核心资产基本面估值定投</strong></td>
               <td>¥100,320.73</td>
               <td>¥4,191.73</td>
-              <td>+0.32%</td>
+              <td class="pos">+0.32%</td>
               <td>6 只</td>
+              <td>6笔 / 0拦</td>
+              <td><small>2026-12-17 买6笔</small></td>
               <td><small>无挂单（空仓/保持）</small></td>
               <td><small class="muted">2026-12-15T13:43:27+08:00</small></td>
             </tr><tr>
               <td><strong>照妖镜基准 · 同资产池静态均衡</strong></td>
               <td>¥99,349.98</td>
               <td>¥16,381.68</td>
-              <td>-0.65%</td>
+              <td class="neg">-0.65%</td>
               <td>5 只</td>
+              <td>5笔 / 6拦</td>
+              <td><small>2026-12-17 买5笔</small></td>
               <td><small>无挂单（空仓/保持）</small></td>
               <td><small class="muted">2026-12-15T13:43:27+08:00</small></td>
             </tr><tr>
               <td><strong>对照组 · 被动持有沪深300</strong></td>
               <td>¥98,113.09</td>
               <td>¥840.19</td>
-              <td>-1.89%</td>
+              <td class="neg">-1.89%</td>
               <td>1 只</td>
+              <td>1笔 / 0拦</td>
+              <td><small>2026-12-17 买1笔</small></td>
               <td><small>无挂单（空仓/保持）</small></td>
               <td><small class="muted">2026-12-15T13:43:27+08:00</small></td>
             </tr><tr>
               <td><strong>对照组 · 纯现金空仓</strong></td>
               <td>¥100,000.00</td>
               <td>¥100,000.00</td>
-              <td>+0.00%</td>
+              <td class="">+0.00%</td>
               <td>0 只</td>
+              <td>0笔 / 0拦</td>
+              <td><small>暂无成交</small></td>
               <td><small>无挂单（空仓/保持）</small></td>
               <td><small class="muted">2026-12-15T13:43:27+08:00</small></td>
             </tr></tbody>
       </table>
     </div>
+    <div class="details-hint">📂 点击下方任意模拟盘，展开查看<strong>实际持仓明细</strong>（份额 / 成本 / 现价 / 市值 / 占比 / 浮盈）及<strong>最近成交与拦截记录</strong>：</div>
+    <div class="details-wrap"><details class="acct-details">
+              <summary>
+                <span><strong>AI 全球控波低频轮动主理人</strong></span>
+                <span class="muted" style="font-size:12.5px;">
+                  总资产 ¥99,762.64 · 累计 <b class="neg">-0.24%</b> · 持仓 3 只 · 3笔成交 / 0次拦截
+                </span>
+              </summary>
+              <div class="acct-body">
+                <div class="sub-label">实际持仓明细（真实成交，非第一节目标仓位）</div>
+                <div class="table-wrap"><table class="sub-table"><thead><tr><th>代码与名称</th><th>持仓份额</th><th>含费成本价</th><th>最新收盘价</th><th>持仓市值</th><th>占总资产</th><th>浮动盈亏</th></tr></thead><tbody><tr>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>5,400 份</td>
+                      <td>¥10.1516</td>
+                      <td>¥10.110</td>
+                      <td>¥54,594.00</td>
+                      <td>54.7%</td>
+                      <td class="neg">-224.59 (-0.41%)</td>
+                    </tr><tr>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>200 份</td>
+                      <td>¥137.1121</td>
+                      <td>¥134.764</td>
+                      <td>¥26,952.80</td>
+                      <td>27.0%</td>
+                      <td class="neg">-469.61 (-1.71%)</td>
+                    </tr><tr>
+                      <td><span class="code">159928</span> 主要消费ETF</td>
+                      <td>19,100 份</td>
+                      <td>¥0.7285</td>
+                      <td>¥0.731</td>
+                      <td>¥13,962.10</td>
+                      <td>14.0%</td>
+                      <td class="pos">+48.32 (+0.35%)</td>
+                    </tr><tr class="bench-row">
+                  <td><strong>可用现金</strong></td>
+                  <td>--</td><td>--</td><td>--</td>
+                  <td>¥3,845.14</td>
+                  <td>3.9%</td>
+                  <td class="muted">应收分红 ¥408.60</td>
+                </tr></tbody></table></div>
+                <div class="sub-label">最近成交与拦截记录（最多显示近 10 条）</div><div class="table-wrap"><table class="sub-table"><thead><tr><th>日期</th><th>方向</th><th>标的</th><th>份额</th><th>成交价</th><th>状态</th><th>说明</th></tr></thead><tbody><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>200份</td>
+                      <td>¥137.023</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>5,400份</td>
+                      <td>¥10.145</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">159928</span> 主要消费ETF</td>
+                      <td>19,100份</td>
+                      <td>¥0.728</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr></tbody></table></div>
+              </div>
+            </details><details class="acct-details">
+              <summary>
+                <span><strong>低波全天候 · 独立风险平价</strong></span>
+                <span class="muted" style="font-size:12.5px;">
+                  总资产 ¥100,115.21 · 累计 <b class="pos">+0.11%</b> · 持仓 7 只 · 7笔成交 / 0次拦截
+                </span>
+              </summary>
+              <div class="acct-body">
+                <div class="sub-label">实际持仓明细（真实成交，非第一节目标仓位）</div>
+                <div class="table-wrap"><table class="sub-table"><thead><tr><th>代码与名称</th><th>持仓份额</th><th>含费成本价</th><th>最新收盘价</th><th>持仓市值</th><th>占总资产</th><th>浮动盈亏</th></tr></thead><tbody><tr>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>4,200 份</td>
+                      <td>¥10.1516</td>
+                      <td>¥10.110</td>
+                      <td>¥42,462.00</td>
+                      <td>42.4%</td>
+                      <td class="neg">-174.72 (-0.41%)</td>
+                    </tr><tr>
+                      <td><span class="code">512890</span> 红利低波ETF</td>
+                      <td>11,300 份</td>
+                      <td>¥1.2378</td>
+                      <td>¥1.246</td>
+                      <td>¥14,079.80</td>
+                      <td>14.1%</td>
+                      <td class="pos">+92.66 (+0.66%)</td>
+                    </tr><tr>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>100 份</td>
+                      <td>¥137.1121</td>
+                      <td>¥134.764</td>
+                      <td>¥13,476.40</td>
+                      <td>13.5%</td>
+                      <td class="neg">-234.81 (-1.71%)</td>
+                    </tr><tr>
+                      <td><span class="code">159928</span> 主要消费ETF</td>
+                      <td>13,500 份</td>
+                      <td>¥0.7285</td>
+                      <td>¥0.731</td>
+                      <td>¥9,868.50</td>
+                      <td>9.9%</td>
+                      <td class="pos">+34.16 (+0.35%)</td>
+                    </tr><tr>
+                      <td><span class="code">518880</span> 黄金ETF</td>
+                      <td>800 份</td>
+                      <td>¥7.5310</td>
+                      <td>¥7.375</td>
+                      <td>¥5,900.00</td>
+                      <td>5.9%</td>
+                      <td class="neg">-124.81 (-2.07%)</td>
+                    </tr><tr>
+                      <td><span class="code">159920</span> 恒生ETF</td>
+                      <td>3,700 份</td>
+                      <td>¥1.2909</td>
+                      <td>¥1.334</td>
+                      <td>¥4,935.80</td>
+                      <td>4.9%</td>
+                      <td class="pos">+159.40 (+3.34%)</td>
+                    </tr><tr>
+                      <td><span class="code">513030</span> 德国DAX ETF</td>
+                      <td>2,800 份</td>
+                      <td>¥1.6452</td>
+                      <td>¥1.702</td>
+                      <td>¥4,765.60</td>
+                      <td>4.8%</td>
+                      <td class="pos">+159.10 (+3.45%)</td>
+                    </tr><tr class="bench-row">
+                  <td><strong>可用现金</strong></td>
+                  <td>--</td><td>--</td><td>--</td>
+                  <td>¥4,422.81</td>
+                  <td>4.4%</td>
+                  <td class="muted">应收分红 ¥204.30</td>
+                </tr></tbody></table></div>
+                <div class="sub-label">最近成交与拦截记录（最多显示近 10 条）</div><div class="table-wrap"><table class="sub-table"><thead><tr><th>日期</th><th>方向</th><th>标的</th><th>份额</th><th>成交价</th><th>状态</th><th>说明</th></tr></thead><tbody><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">518880</span> 黄金ETF</td>
+                      <td>800份</td>
+                      <td>¥7.526</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">513030</span> 德国DAX ETF</td>
+                      <td>2,800份</td>
+                      <td>¥1.644</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">512890</span> 红利低波ETF</td>
+                      <td>11,300份</td>
+                      <td>¥1.237</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>100份</td>
+                      <td>¥137.023</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>4,200份</td>
+                      <td>¥10.145</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">159928</span> 主要消费ETF</td>
+                      <td>13,500份</td>
+                      <td>¥0.728</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">159920</span> 恒生ETF</td>
+                      <td>3,700份</td>
+                      <td>¥1.290</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr></tbody></table></div>
+              </div>
+            </details><details class="acct-details">
+              <summary>
+                <span><strong>核心资产基本面估值定投</strong></span>
+                <span class="muted" style="font-size:12.5px;">
+                  总资产 ¥100,320.73 · 累计 <b class="pos">+0.32%</b> · 持仓 6 只 · 6笔成交 / 0次拦截
+                </span>
+              </summary>
+              <div class="acct-body">
+                <div class="sub-label">实际持仓明细（真实成交，非第一节目标仓位）</div>
+                <div class="table-wrap"><table class="sub-table"><thead><tr><th>代码与名称</th><th>持仓份额</th><th>含费成本价</th><th>最新收盘价</th><th>持仓市值</th><th>占总资产</th><th>浮动盈亏</th></tr></thead><tbody><tr>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>4,000 份</td>
+                      <td>¥10.1516</td>
+                      <td>¥10.110</td>
+                      <td>¥40,440.00</td>
+                      <td>40.3%</td>
+                      <td class="neg">-166.36 (-0.41%)</td>
+                    </tr><tr>
+                      <td><span class="code">159920</span> 恒生ETF</td>
+                      <td>15,400 份</td>
+                      <td>¥1.2908</td>
+                      <td>¥1.334</td>
+                      <td>¥20,543.60</td>
+                      <td>20.5%</td>
+                      <td class="pos">+664.66 (+3.34%)</td>
+                    </tr><tr>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>100 份</td>
+                      <td>¥137.1121</td>
+                      <td>¥134.764</td>
+                      <td>¥13,476.40</td>
+                      <td>13.4%</td>
+                      <td class="neg">-234.81 (-1.71%)</td>
+                    </tr><tr>
+                      <td><span class="code">510300</span> 沪深300ETF</td>
+                      <td>2,900 份</td>
+                      <td>¥4.0807</td>
+                      <td>¥4.003</td>
+                      <td>¥11,608.70</td>
+                      <td>11.6%</td>
+                      <td class="neg">-225.18 (-1.90%)</td>
+                    </tr><tr>
+                      <td><span class="code">512890</span> 红利低波ETF</td>
+                      <td>4,000 份</td>
+                      <td>¥1.2379</td>
+                      <td>¥1.246</td>
+                      <td>¥4,984.00</td>
+                      <td>5.0%</td>
+                      <td class="pos">+32.52 (+0.66%)</td>
+                    </tr><tr>
+                      <td><span class="code">510880</span> 红利ETF</td>
+                      <td>1,400 份</td>
+                      <td>¥3.4474</td>
+                      <td>¥3.480</td>
+                      <td>¥4,872.00</td>
+                      <td>4.9%</td>
+                      <td class="pos">+45.58 (+0.94%)</td>
+                    </tr><tr class="bench-row">
+                  <td><strong>可用现金</strong></td>
+                  <td>--</td><td>--</td><td>--</td>
+                  <td>¥4,191.73</td>
+                  <td>4.2%</td>
+                  <td class="muted">应收分红 ¥204.30</td>
+                </tr></tbody></table></div>
+                <div class="sub-label">最近成交与拦截记录（最多显示近 10 条）</div><div class="table-wrap"><table class="sub-table"><thead><tr><th>日期</th><th>方向</th><th>标的</th><th>份额</th><th>成交价</th><th>状态</th><th>说明</th></tr></thead><tbody><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">512890</span> 红利低波ETF</td>
+                      <td>4,000份</td>
+                      <td>¥1.237</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>100份</td>
+                      <td>¥137.023</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>4,000份</td>
+                      <td>¥10.145</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">510880</span> 红利ETF</td>
+                      <td>1,400份</td>
+                      <td>¥3.445</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">510300</span> 沪深300ETF</td>
+                      <td>2,900份</td>
+                      <td>¥4.078</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">159920</span> 恒生ETF</td>
+                      <td>15,400份</td>
+                      <td>¥1.290</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr></tbody></table></div>
+              </div>
+            </details><details class="acct-details">
+              <summary>
+                <span><strong>照妖镜基准 · 同资产池静态均衡</strong></span>
+                <span class="muted" style="font-size:12.5px;">
+                  总资产 ¥99,349.98 · 累计 <b class="neg">-0.65%</b> · 持仓 5 只 · 5笔成交 / 6次拦截
+                </span>
+              </summary>
+              <div class="acct-body">
+                <div class="sub-label">实际持仓明细（真实成交，非第一节目标仓位）</div>
+                <div class="table-wrap"><table class="sub-table"><thead><tr><th>代码与名称</th><th>持仓份额</th><th>含费成本价</th><th>最新收盘价</th><th>持仓市值</th><th>占总资产</th><th>浮动盈亏</th></tr></thead><tbody><tr>
+                      <td><span class="code">510300</span> 沪深300ETF</td>
+                      <td>6,100 份</td>
+                      <td>¥4.0807</td>
+                      <td>¥4.003</td>
+                      <td>¥24,418.30</td>
+                      <td>24.6%</td>
+                      <td class="neg">-473.67 (-1.90%)</td>
+                    </tr><tr>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>2,300 份</td>
+                      <td>¥10.1516</td>
+                      <td>¥10.110</td>
+                      <td>¥23,253.00</td>
+                      <td>23.4%</td>
+                      <td class="neg">-95.68 (-0.41%)</td>
+                    </tr><tr>
+                      <td><span class="code">518880</span> 黄金ETF</td>
+                      <td>1,900 份</td>
+                      <td>¥7.5309</td>
+                      <td>¥7.375</td>
+                      <td>¥14,012.50</td>
+                      <td>14.1%</td>
+                      <td class="neg">-296.19 (-2.07%)</td>
+                    </tr><tr>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>100 份</td>
+                      <td>¥137.1121</td>
+                      <td>¥134.764</td>
+                      <td>¥13,476.40</td>
+                      <td>13.6%</td>
+                      <td class="neg">-234.81 (-1.71%)</td>
+                    </tr><tr>
+                      <td><span class="code">159920</span> 恒生ETF</td>
+                      <td>5,700 份</td>
+                      <td>¥1.2908</td>
+                      <td>¥1.334</td>
+                      <td>¥7,603.80</td>
+                      <td>7.7%</td>
+                      <td class="pos">+246.01 (+3.34%)</td>
+                    </tr><tr class="bench-row">
+                  <td><strong>可用现金</strong></td>
+                  <td>--</td><td>--</td><td>--</td>
+                  <td>¥16,381.68</td>
+                  <td>16.5%</td>
+                  <td class="muted">应收分红 ¥204.30</td>
+                </tr></tbody></table></div>
+                <div class="sub-label">最近成交与拦截记录（最多显示近 10 条）</div><div class="table-wrap"><table class="sub-table"><thead><tr><th>日期</th><th>方向</th><th>标的</th><th>份额</th><th>成交价</th><th>状态</th><th>说明</th></tr></thead><tbody><tr>
+                      <td>2026-12-23</td>
+                      <td>买入</td>
+                      <td><span class="code">513500</span> 标普500ETF</td>
+                      <td>0份</td>
+                      <td>--</td>
+                      <td><span class="tag-bad">拦截</span></td>
+                      <td><small class="muted">溢价率 +10.06% 超过上限 +2.5%，硬阻断禁止追高</small></td>
+                    </tr><tr>
+                      <td>2026-12-22</td>
+                      <td>买入</td>
+                      <td><span class="code">513500</span> 标普500ETF</td>
+                      <td>0份</td>
+                      <td>--</td>
+                      <td><span class="tag-bad">拦截</span></td>
+                      <td><small class="muted">溢价率 +11.06% 超过上限 +2.5%，硬阻断禁止追高</small></td>
+                    </tr><tr>
+                      <td>2026-12-21</td>
+                      <td>买入</td>
+                      <td><span class="code">513500</span> 标普500ETF</td>
+                      <td>0份</td>
+                      <td>--</td>
+                      <td><span class="tag-bad">拦截</span></td>
+                      <td><small class="muted">溢价率 +11.79% 超过上限 +2.5%，硬阻断禁止追高</small></td>
+                    </tr><tr>
+                      <td>2026-12-18</td>
+                      <td>买入</td>
+                      <td><span class="code">513500</span> 标普500ETF</td>
+                      <td>0份</td>
+                      <td>--</td>
+                      <td><span class="tag-bad">拦截</span></td>
+                      <td><small class="muted">溢价率 +13.93% 超过上限 +2.5%，硬阻断禁止追高</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">513500</span> 标普500ETF</td>
+                      <td>0份</td>
+                      <td>--</td>
+                      <td><span class="tag-bad">拦截</span></td>
+                      <td><small class="muted">溢价率 +15.19% 超过上限 +2.5%，硬阻断禁止追高</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">518880</span> 黄金ETF</td>
+                      <td>1,900份</td>
+                      <td>¥7.526</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511260</span> 10年国债ETF</td>
+                      <td>100份</td>
+                      <td>¥137.023</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">511220</span> 城投债ETF</td>
+                      <td>2,300份</td>
+                      <td>¥10.145</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">510300</span> 沪深300ETF</td>
+                      <td>6,100份</td>
+                      <td>¥4.078</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">159920</span> 恒生ETF</td>
+                      <td>5,700份</td>
+                      <td>¥1.290</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr></tbody></table></div>
+              </div>
+            </details><details class="acct-details">
+              <summary>
+                <span><strong>对照组 · 被动持有沪深300</strong></span>
+                <span class="muted" style="font-size:12.5px;">
+                  总资产 ¥98,113.09 · 累计 <b class="neg">-1.89%</b> · 持仓 1 只 · 1笔成交 / 0次拦截
+                </span>
+              </summary>
+              <div class="acct-body">
+                <div class="sub-label">实际持仓明细（真实成交，非第一节目标仓位）</div>
+                <div class="table-wrap"><table class="sub-table"><thead><tr><th>代码与名称</th><th>持仓份额</th><th>含费成本价</th><th>最新收盘价</th><th>持仓市值</th><th>占总资产</th><th>浮动盈亏</th></tr></thead><tbody><tr>
+                      <td><span class="code">510300</span> 沪深300ETF</td>
+                      <td>24,300 份</td>
+                      <td>¥4.0807</td>
+                      <td>¥4.003</td>
+                      <td>¥97,272.90</td>
+                      <td>99.1%</td>
+                      <td class="neg">-1,886.90 (-1.90%)</td>
+                    </tr><tr class="bench-row">
+                  <td><strong>可用现金</strong></td>
+                  <td>--</td><td>--</td><td>--</td>
+                  <td>¥840.19</td>
+                  <td>0.9%</td>
+                  <td class="muted">--</td>
+                </tr></tbody></table></div>
+                <div class="sub-label">最近成交与拦截记录（最多显示近 10 条）</div><div class="table-wrap"><table class="sub-table"><thead><tr><th>日期</th><th>方向</th><th>标的</th><th>份额</th><th>成交价</th><th>状态</th><th>说明</th></tr></thead><tbody><tr>
+                      <td>2026-12-17</td>
+                      <td>买入</td>
+                      <td><span class="code">510300</span> 沪深300ETF</td>
+                      <td>24,300份</td>
+                      <td>¥4.078</td>
+                      <td><span class="tag-ok">成交</span></td>
+                      <td><small class="muted">新进建仓</small></td>
+                    </tr></tbody></table></div>
+              </div>
+            </details><details class="acct-details">
+              <summary>
+                <span><strong>对照组 · 纯现金空仓</strong></span>
+                <span class="muted" style="font-size:12.5px;">
+                  总资产 ¥100,000.00 · 累计 <b class="">+0.00%</b> · 持仓 0 只 · 0笔成交 / 0次拦截
+                </span>
+              </summary>
+              <div class="acct-body">
+                <div class="sub-label">实际持仓明细（真实成交，非第一节目标仓位）</div>
+                <p class="muted" style="margin:6px 0 10px;font-size:12.5px;">当前空仓，全部资产为可用现金 ¥100,000.00。</p>
+                <div class="sub-label">最近成交与拦截记录</div><p class="muted" style="margin:4px 0 0;font-size:12.5px;">暂无成交或拦截记录。</p>
+              </div>
+            </details></div>
   </section>
 
   <section>

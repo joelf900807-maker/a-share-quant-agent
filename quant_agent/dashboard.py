@@ -210,6 +210,178 @@ def _render_plain_summary(report: dict) -> str:
     )
 
 
+def _render_paper_ledger_block(ledger: dict) -> tuple[str, str]:
+    """渲染第三节模拟盘主表行（含成交/拦截统计与最近一次操作）以及可折叠的实际持仓/成交明细。"""
+    last_proc = str(ledger.get("last_processed_date") or "")
+    paper_rows: list[str] = []
+    detail_blocks: list[str] = []
+
+    for sid, acct in (ledger.get("accounts") or {}).items():
+        nav_hist = acct.get("nav_history") or []
+        latest_nav = nav_hist[-1] if nav_hist else {
+            "equity": acct.get("initial_capital", 100000.0),
+            "cash": acct.get("cash", 100000.0),
+            "receivable_dividends": 0.0,
+            "return_pct": 0.0,
+            "drawdown_pct": 0.0,
+            "valuation_status": "INIT",
+        }
+        equity = float(latest_nav.get("equity") or 0.0)
+        cash = float(latest_nav.get("cash") if latest_nav.get("cash") is not None else acct.get("cash", 0.0))
+        recv_div = float(latest_nav.get("receivable_dividends") or 0.0)
+        ret_pct = latest_nav.get("return_pct")
+        positions = acct.get("positions") or {}
+        trades = acct.get("trades") or []
+
+        filled_trades = [t for t in trades if t.get("status") == "FILLED"]
+        blocked_trades = [t for t in trades if t.get("status") == "BLOCKED_BY_GATE"]
+
+        # 最近一次成交汇总（优先展示真实成交；若无成交再展示最近拦截）
+        if filled_trades:
+            last_dt = str(filled_trades[-1].get("date") or filled_trades[-1].get("exec_date") or "--")
+            same_day = [t for t in filled_trades if str(t.get("date") or t.get("exec_date") or "--") == last_dt]
+            buys = sum(1 for t in same_day if t.get("side") == "BUY")
+            sells = sum(1 for t in same_day if t.get("side") == "SELL")
+            parts = []
+            if buys:
+                parts.append(f"买{buys}笔")
+            if sells:
+                parts.append(f"卖{sells}笔")
+            last_op_txt = f"{last_dt} {'/'.join(parts) or f'{len(same_day)}笔'}"
+        elif blocked_trades:
+            last_b = blocked_trades[-1]
+            last_op_txt = f"{last_b.get('date') or '--'} 拦截({last_b.get('code') or ''})"
+        else:
+            last_op_txt = "暂无成交"
+
+        pend = acct.get("pending_orders") or []
+        pend_txt = "；".join(
+            f"{'买' if o.get('side') == 'BUY' else '卖'} {o.get('name', '')}({o.get('code', '')}) {int(o.get('shares') or 0):,}份"
+            for o in pend[:4]
+        )
+        if len(pend) > 4:
+            pend_txt += f" 等共{len(pend)}笔"
+        if not pend_txt:
+            pend_txt = "无挂单（空仓/保持）"
+        lock_ts = pend[0].get("locked_at", "--") if pend else ledger.get("inception_locked_at", "--")
+        ret_cls = "pos" if (ret_pct or 0.0) > 0 else ("neg" if (ret_pct or 0.0) < 0 else "")
+
+        paper_rows.append(
+            f'''<tr>
+              <td><strong>{html.escape(str(acct.get("strategy_name", sid)))}</strong></td>
+              <td>¥{equity:,.2f}</td>
+              <td>¥{cash:,.2f}</td>
+              <td class="{ret_cls}">{_fmt_pct(ret_pct, 2)}</td>
+              <td>{len(positions)} 只</td>
+              <td>{len(filled_trades)}笔 / {len(blocked_trades)}拦</td>
+              <td><small>{html.escape(last_op_txt)}</small></td>
+              <td><small>{html.escape(pend_txt)}</small></td>
+              <td><small class="muted">{html.escape(str(lock_ts))}</small></td>
+            </tr>'''
+        )
+
+        # 构建可折叠的实际持仓明细表
+        pos_items = []
+        for code, pos in positions.items():
+            shares = int(pos.get("shares") or 0)
+            avg_cost = float(pos.get("avg_cost") or 0.0)
+            px = float(pos.get("last_valid_price") or 0.0)
+            px_date = str(pos.get("last_price_date") or "")
+            mv = shares * px
+            cost_val = shares * avg_cost
+            pnl = mv - cost_val if avg_cost > 0 else 0.0
+            pnl_pct = (px / avg_cost - 1.0) if avg_cost > 0 else None
+            wt = (mv / equity) if equity > 0 else 0.0
+            pos_items.append((mv, code, str(pos.get("name") or code), shares, avg_cost, px, px_date, pnl, pnl_pct, wt))
+        pos_items.sort(key=lambda x: x[0], reverse=True)
+
+        if pos_items:
+            pos_trs = []
+            for mv, code, name, shares, avg_cost, px, px_date, pnl, pnl_pct, wt in pos_items:
+                stale_tag = f' <span class="stale-tag">旧价 {html.escape(px_date)}</span>' if (last_proc and px_date and px_date < last_proc) else ""
+                p_cls = "pos" if pnl > 0 else ("neg" if pnl < 0 else "")
+                pnl_txt = f"{pnl:+,.2f} ({_fmt_pct(pnl_pct, 2)})" if pnl_pct is not None else f"{pnl:+,.2f}"
+                pos_trs.append(
+                    f'''<tr>
+                      <td><span class="code">{html.escape(code)}</span> {html.escape(name)}</td>
+                      <td>{shares:,} 份</td>
+                      <td>¥{avg_cost:.4f}</td>
+                      <td>¥{px:.3f}{stale_tag}</td>
+                      <td>¥{mv:,.2f}</td>
+                      <td>{wt*100:.1f}%</td>
+                      <td class="{p_cls}">{pnl_txt}</td>
+                    </tr>'''
+                )
+            cash_wt = (cash / equity) if equity > 0 else 0.0
+            pos_trs.append(
+                f'''<tr class="bench-row">
+                  <td><strong>可用现金</strong></td>
+                  <td>--</td><td>--</td><td>--</td>
+                  <td>¥{cash:,.2f}</td>
+                  <td>{cash_wt*100:.1f}%</td>
+                  <td class="muted">{f"应收分红 ¥{recv_div:,.2f}" if recv_div > 0 else "--"}</td>
+                </tr>'''
+            )
+            pos_table_html = (
+                '<div class="table-wrap"><table class="sub-table">'
+                '<thead><tr><th>代码与名称</th><th>持仓份额</th><th>含费成本价</th><th>最新收盘价</th><th>持仓市值</th><th>占总资产</th><th>浮动盈亏</th></tr></thead>'
+                f'<tbody>{"".join(pos_trs)}</tbody></table></div>'
+            )
+        else:
+            pos_table_html = f'<p class="muted" style="margin:6px 0 10px;font-size:12.5px;">当前空仓，全部资产为可用现金 ¥{cash:,.2f}。</p>'
+
+        # 最近 10 条成交/拦截记录（倒序）
+        if trades:
+            recent_trs = []
+            for t in reversed(trades[-10:]):
+                st = str(t.get("status") or "")
+                side_txt = "买入" if t.get("side") == "BUY" else ("卖出" if t.get("side") == "SELL" else str(t.get("side") or ""))
+                st_badge = (
+                    '<span class="tag-ok">成交</span>' if st == "FILLED"
+                    else ('<span class="tag-bad">拦截</span>' if st == "BLOCKED_BY_GATE" else html.escape(st))
+                )
+                px_v = t.get("price")
+                px_s = f"¥{float(px_v):.3f}" if px_v is not None else "--"
+                sh_s = f"{int(t.get('shares') or 0):,}份"
+                recent_trs.append(
+                    f'''<tr>
+                      <td>{html.escape(str(t.get("date") or t.get("exec_date") or "--"))}</td>
+                      <td>{html.escape(side_txt)}</td>
+                      <td><span class="code">{html.escape(str(t.get("code") or ""))}</span> {html.escape(str(t.get("name") or ""))}</td>
+                      <td>{sh_s}</td>
+                      <td>{px_s}</td>
+                      <td>{st_badge}</td>
+                      <td><small class="muted">{html.escape(str(t.get("reason") or ""))}</small></td>
+                    </tr>'''
+                )
+            trade_table_html = (
+                '<div class="sub-label">最近成交与拦截记录（最多显示近 10 条）</div>'
+                '<div class="table-wrap"><table class="sub-table">'
+                '<thead><tr><th>日期</th><th>方向</th><th>标的</th><th>份额</th><th>成交价</th><th>状态</th><th>说明</th></tr></thead>'
+                f'<tbody>{"".join(recent_trs)}</tbody></table></div>'
+            )
+        else:
+            trade_table_html = '<div class="sub-label">最近成交与拦截记录</div><p class="muted" style="margin:4px 0 0;font-size:12.5px;">暂无成交或拦截记录。</p>'
+
+        detail_blocks.append(
+            f'''<details class="acct-details">
+              <summary>
+                <span><strong>{html.escape(str(acct.get("strategy_name", sid)))}</strong></span>
+                <span class="muted" style="font-size:12.5px;">
+                  总资产 ¥{equity:,.2f} · 累计 <b class="{ret_cls}">{_fmt_pct(ret_pct, 2)}</b> · 持仓 {len(positions)} 只 · {len(filled_trades)}笔成交 / {len(blocked_trades)}次拦截
+                </span>
+              </summary>
+              <div class="acct-body">
+                <div class="sub-label">实际持仓明细（真实成交，非第一节目标仓位）</div>
+                {pos_table_html}
+                {trade_table_html}
+              </div>
+            </details>'''
+        )
+
+    return "".join(paper_rows), "".join(detail_blocks)
+
+
 def render_dashboard_html(report: dict) -> str:
     meta = report["meta"]
     dq = report["data_quality"]
@@ -298,28 +470,8 @@ def render_dashboard_html(report: dict) -> str:
         for x in (bt.get("sensitivity") or [])
     )
 
-    # 前瞻模拟盘账本
-    paper_rows = []
-    for sid, acct in ledger["accounts"].items():
-        latest_nav = acct["nav_history"][-1] if acct["nav_history"] else {"equity": acct["initial_capital"], "cash": acct["cash"], "return_pct": 0.0, "drawdown_pct": 0.0, "valuation_status": "INIT"}
-        pend = acct.get("pending_orders") or []
-        pend_txt = "；".join(f"{'买' if o['side']=='BUY' else '卖'} {o['name']}({o['code']}) {o['shares']:,}份" for o in pend[:4])
-        if len(pend) > 4:
-            pend_txt += f" 等共{len(pend)}笔"
-        if not pend_txt:
-            pend_txt = "无挂单（空仓/保持）"
-        lock_ts = pend[0].get("locked_at", "--") if pend else ledger.get("inception_locked_at", "--")
-        paper_rows.append(
-            f'''<tr>
-              <td><strong>{html.escape(acct["strategy_name"])}</strong></td>
-              <td>¥{latest_nav["equity"]:,.2f}</td>
-              <td>¥{latest_nav["cash"]:,.2f}</td>
-              <td>{_fmt_pct(latest_nav["return_pct"], 2)}</td>
-              <td>{len(acct["positions"])} 只</td>
-              <td><small>{html.escape(pend_txt)}</small></td>
-              <td><small class="muted">{html.escape(str(lock_ts))}</small></td>
-            </tr>'''
-        )
+    # 前瞻模拟盘账本（主表 + 可折叠实际持仓与成交明细）
+    paper_rows_html, paper_details_html = _render_paper_ledger_block(ledger)
 
     # 35分支全景雷达
     br_rows = []
@@ -412,6 +564,19 @@ th {{ background: var(--surface2); font-weight: 600; }}
 .verdict {{ font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--surface2); border: 1px solid var(--border); }}
 .tag-ok {{ color: #059669; font-weight: 700; }}
 .tag-bad {{ color: #dc2626; font-weight: 700; }}
+.stale-tag {{ font-size: 11px; color: #b45309; background: rgba(245,158,11,0.16); padding: 1px 5px; border-radius: 4px; margin-left: 4px; }}
+.details-wrap {{ margin-top: 14px; display: grid; gap: 8px; }}
+.details-hint {{ font-size: 12.5px; color: var(--muted); margin: 14px 0 6px; }}
+.acct-details {{ border: 1px solid var(--border); border-radius: 10px; background: var(--bg); overflow: hidden; }}
+.acct-details summary {{ padding: 10px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; list-style: none; user-select: none; background: var(--surface2); }}
+.acct-details summary::-webkit-details-marker {{ display: none; }}
+.acct-details summary::before {{ content: "▸ "; color: var(--primary); font-weight: 700; margin-right: 4px; }}
+.acct-details[open] summary::before {{ content: "▾ "; }}
+.acct-body {{ padding: 12px 14px; }}
+.sub-label {{ font-size: 12.5px; font-weight: 600; color: var(--text); margin: 8px 0 6px; }}
+.sub-label:first-child {{ margin-top: 0; }}
+.sub-table {{ font-size: 12.5px; }}
+.sub-table th, .sub-table td {{ padding: 7px 9px; }}
 .legend {{ display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; font-size: 12.5px; }}
 .leg-item {{ display: inline-flex; align-items: center; gap: 6px; }}
 .leg-item i {{ width: 12px; height: 4px; display: inline-block; border-radius: 2px; }}
@@ -441,7 +606,7 @@ footer {{ font-size: 12px; color: var(--muted); text-align: center; margin-top: 
   {blocked_html}
 
   <section>
-    <h2><span>一、今日收盘决策建议（按策略切换，严格执行高溢价拦截）</span><small class="muted">收盘出信号 → 次日真实开盘价执行，无盘中实时止损</small></h2>
+    <h2><span>一、今日收盘决策建议（按策略切换，严格执行高溢价拦截）</span><small class="muted">理论目标仓位（实际成交持仓请看第三节）｜收盘出信号 → 次日真实开盘价执行，无盘中实时止损</small></h2>
     <div class="tabs">{"".join(tab_btns)}</div>
     {"".join(tab_panels)}
   </section>
@@ -468,10 +633,12 @@ footer {{ font-size: 12px; color: var(--muted); text-align: center; margin-top: 
     <h2><span>三、不可篡改前瞻模拟盘账本（V{html.escape(str(ledger.get("version")))} · 09:25盘前可信锁单）</span><small class="muted">最后处理收盘日：{html.escape(str(ledger.get("last_processed_date")))}</small></h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>模拟账户</th><th>最新总资产</th><th>可用现金</th><th>累计收益</th><th>持仓数</th><th>已锁定次交易日开盘计划单</th><th>锁单时间戳</th></tr></thead>
-        <tbody>{"".join(paper_rows)}</tbody>
+        <thead><tr><th>模拟账户</th><th>最新总资产</th><th>可用现金</th><th>累计收益</th><th>持仓数</th><th>成交 / 拦截</th><th>最近一次操作</th><th>已锁定次交易日开盘计划单</th><th>锁单时间戳</th></tr></thead>
+        <tbody>{paper_rows_html}</tbody>
       </table>
     </div>
+    <div class="details-hint">📂 点击下方任意模拟盘，展开查看<strong>实际持仓明细</strong>（份额 / 成本 / 现价 / 市值 / 占比 / 浮盈）及<strong>最近成交与拦截记录</strong>：</div>
+    <div class="details-wrap">{paper_details_html}</div>
   </section>
 
   <section>

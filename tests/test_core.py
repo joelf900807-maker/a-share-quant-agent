@@ -707,3 +707,70 @@ def test_dashboard_plain_summary_accuracy_and_edge_cases():
     }
     html_missing = _render_plain_summary(rep_missing)
     assert "暂不完整" in html_missing and "空仓避险" in html_missing and "自动关闸暂停新买" in html_missing
+
+
+def test_dashboard_paper_positions_and_trades_details():
+    from quant_agent.dashboard import _render_paper_ledger_block
+
+    ledger = {
+        "version": "3.5",
+        "inception_locked_at": "2026-12-16T19:07:00+08:00",
+        "last_processed_date": "2026-12-23",
+        "accounts": {
+            "ai_adaptive": {
+                "strategy_name": "AI 全球控波低频轮动主理人",
+                "initial_capital": 100000.0,
+                "cash": 3845.14,
+                "positions": {
+                    "159928": {
+                        "shares": 19100,
+                        "avg_cost": 0.72847,
+                        "name": "主要消费ETF",
+                        "last_valid_price": 0.731,
+                        "last_price_date": "2026-12-23",
+                    },
+                    "511260": {
+                        "shares": 200,
+                        "avg_cost": 137.11205,
+                        "name": "10年国债ETF",
+                        "last_valid_price": 134.764,
+                        "last_price_date": "2026-12-21",
+                    },
+                },
+                "trades": [
+                    {"date": "2026-12-17", "side": "BUY", "code": "159928", "name": "主要消费ETF", "shares": 19100, "price": 0.728, "status": "FILLED", "reason": "新进建仓"},
+                    {"date": "2026-12-17", "side": "BUY", "code": "511260", "name": "10年国债ETF", "shares": 200, "price": 137.023, "status": "FILLED", "reason": "新进建仓"},
+                    {"date": "2026-12-23", "side": "BUY", "code": "513500", "name": "标普500ETF", "shares": 0, "price": None, "status": "BLOCKED_BY_GATE", "reason": "溢价率 +11.06% 超过上限 +2.5%"},
+                ],
+                "pending_orders": [],
+                "nav_history": [
+                    {"date": "2026-12-23", "equity": 99000.0, "cash": 3845.14, "receivable_dividends": 50.0, "return_pct": -0.01}
+                ],
+            },
+            "benchmark_cash": {
+                "strategy_name": "对照组 · 纯现金空仓",
+                "initial_capital": 100000.0,
+                "cash": 100000.0,
+                "positions": {},
+                "trades": [],
+                "pending_orders": [],
+                "nav_history": [
+                    {"date": "2026-12-23", "equity": 100000.0, "cash": 100000.0, "return_pct": 0.0}
+                ],
+            },
+        },
+    }
+    rows_html, details_html = _render_paper_ledger_block(ledger)
+    # 主表统计准确
+    assert "2笔 / 1拦" in rows_html
+    assert "2026-12-17 买2笔" in rows_html
+    assert "0笔 / 0拦" in rows_html
+    assert "暂无成交" in rows_html
+    # 持仓明细含份额、成本、旧价标记、浮盈与应收分红
+    assert "19,100 份" in details_html
+    assert "¥0.7285" in details_html
+    assert "旧价 2026-12-21" in details_html
+    assert "应收分红 ¥50.00" in details_html
+    assert "+48.32" in details_html  # (0.731 - 0.72847) * 19100 = 48.323
+    assert "标普500ETF" in details_html and "拦截" in details_html
+    assert "当前空仓，全部资产为可用现金 ¥100,000.00" in details_html
