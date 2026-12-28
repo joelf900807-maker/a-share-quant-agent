@@ -64,7 +64,7 @@ class PermanentLoginError(RuntimeError):
     """明确的供应商拒绝不应在短时间反复冲击服务。"""
 
 
-def _retry(label, operation, attempts: int = 3):
+def _retry(label, operation, attempts: int = 3, delays: tuple[float, ...] | None = None):
     for attempt in range(1, attempts + 1):
         try:
             return operation()
@@ -74,7 +74,8 @@ def _retry(label, operation, attempts: int = 3):
             LOG.warning("%s 第%d/%d次失败: %s", label, attempt, attempts, exc)
             if attempt == attempts:
                 raise
-            time.sleep(2 ** (attempt - 1))
+            wait_s = delays[attempt - 1] if (delays and attempt - 1 < len(delays)) else (2 ** (attempt - 1))
+            time.sleep(wait_s)
 
 
 def _baostock_login():
@@ -86,7 +87,7 @@ def _baostock_login():
                 raise PermanentLoginError(msg)
             raise RuntimeError(msg)
         return lg
-    return _retry("BaoStock 登录", attempt)
+    return _retry("BaoStock 登录", attempt, attempts=4, delays=(5, 15, 30))
 
 
 def _load_core_raw(cache_path, bs_code, end_date_str, force_refresh, required_session=None):

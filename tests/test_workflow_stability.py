@@ -77,13 +77,14 @@ def test_reject_future_push(tmp_path):
 
 def test_baostock_login_backoff(monkeypatch):
     outcomes = iter([SimpleNamespace(error_code="1", error_msg="timeout"),
+                     SimpleNamespace(error_code="10002007", error_msg="network recv error"),
                      SimpleNamespace(error_code="2", error_msg="temporary"),
                      SimpleNamespace(error_code="0", error_msg="")])
     waits = []
     monkeypatch.setattr(dl.bs, "login", lambda: next(outcomes))
     monkeypatch.setattr(dl.time, "sleep", waits.append)
     assert dl._baostock_login().error_code == "0"
-    assert waits == [1, 2]
+    assert waits == [5, 15, 30]
 
 
 def test_baostock_blacklist_not_hammered(monkeypatch):
